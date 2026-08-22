@@ -75,6 +75,8 @@
   .btn{padding:16px; font-size:15px; font-weight:700; border-radius:12px; border:1px solid var(--line);
     background:var(--panel); color:var(--ink); touch-action:manipulation;}
   .btn.primary{background:var(--ok); color:#04140a; border-color:var(--ok);}
+  .btn.submitted{background:#1b8a4b; color:#fff; border-color:#1b8a4b;}
+  .btn:disabled{opacity:.7;}
   .btn.danger{color:#ff8a76; border-color:#40241f; background:#1a0f0d;}
   .empty{color:var(--muted); text-align:center; padding:24px 0; font-size:14px;}
   .saved{color:var(--ok); font-size:12px; text-align:center; height:16px; margin-top:6px;}
@@ -171,17 +173,27 @@
 <script>
 "use strict";
 // ---- Auto-update: bump BOTH this number and version.json when you upload a new build ----
-var APP_VERSION = 20260825;   // format: YYYYMMDD of the build you upload
+var APP_VERSION = 20260826;   // format: YYYYMMDD of the build you upload
 (function checkUpdate(){
   try{
     fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.json(); })
       .then(function(d){
         var remote = parseInt(d && d.version, 10);
-        if(!remote || remote <= APP_VERSION) return;              // already current (or offline miss)
-        if(sessionStorage.getItem("dl_upd") === String(remote)) return;  // tried once already -> avoid loops
-        sessionStorage.setItem("dl_upd", String(remote));
-        location.replace(location.pathname + "?v=" + remote);     // cache-busted reload to the new build
+        if(!remote || remote <= APP_VERSION){ sessionStorage.removeItem("dl_try"); return; }  // current (or offline)
+        var tries = parseInt(sessionStorage.getItem("dl_try") || "0", 10);
+        if(tries >= 2){
+          // Self-update couldn't beat the cached copy -> tell the driver plainly instead of showing stale UI.
+          var b = document.getElementById("banner");
+          if(b){
+            b.innerHTML = "An update is available (v" + APP_VERSION + " \u2192 v" + remote + "), but this saved copy is stale. " +
+              "Delete the Drive Logger from your home screen and re-add it from the logger link to update.";
+            b.style.display = "block";
+          }
+          return;
+        }
+        sessionStorage.setItem("dl_try", String(tries + 1));
+        location.replace(location.pathname + "?v=" + remote + "&r=" + Date.now());   // escalating cache-bust
       })
       .catch(function(){});   // offline: keep running the current version, no reload
   }catch(e){}
@@ -837,17 +849,29 @@ function openExportPanel(){
   document.getElementById("panel").style.display = "block";
   document.getElementById("panel").scrollIntoView({behavior:"smooth", block:"start"});
 }
+function exportLabel(){ return OPS_ENDPOINT ? "Send to Ops Sheet" : "Export / Share"; }
 function sendToOps(){
   if(!state.entries.length){ flash("no marks to send"); return; }
-  save(); flash("sending to Ops sheet…");
-  // text/plain body avoids a CORS preflight against the Apps Script web app
+  save();
+  var btn = document.getElementById("export");
+  btn.disabled = true; btn.textContent = "Sending\u2026";
   fetch(OPS_ENDPOINT, { method:"POST", body: JSON.stringify(opsPayload()) })
     .then(function(r){ return r.json(); })
     .then(function(res){
-      if(res && res.ok){ flash("sent to Ops sheet (" + res.added + " new)"); }
-      else { throw new Error(res && res.error || "server"); }
+      if(!(res && res.ok)) throw new Error(res && res.error || "server");
+      var t = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
+      btn.disabled = false;
+      btn.classList.add("submitted");
+      btn.textContent = "\u2713 Notes submitted at " + t;
+      flash(res.added + " sent to Ops sheet");
+      clearTimeout(btn._t); btn._t = setTimeout(function(){
+        btn.classList.remove("submitted"); btn.textContent = exportLabel();
+      }, 8000);
     })
-    .catch(function(){ flash("couldn't reach sheet — share manually"); openExportPanel(); });
+    .catch(function(){
+      btn.disabled = false; btn.classList.remove("submitted"); btn.textContent = exportLabel();
+      flash("couldn't reach sheet — share manually"); openExportPanel();
+    });
 }
 
 document.getElementById("export").addEventListener("click", function(){
@@ -968,6 +992,7 @@ if(navigator.permissions && navigator.permissions.query){
 renderChips();
 if(OPS_ENDPOINT){ var xb=document.getElementById('export'); if(xb) xb.textContent='Send to Ops Sheet'; }
 window.addEventListener("load", function(){ var _ve=document.getElementById("ver"); if(_ve) _ve.textContent="Drive Logger \u00b7 v" + APP_VERSION; });
+if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js"); }catch(e){} }
 render();
 </script>
   <div id="ver" style="text-align:center; color:var(--muted); font-size:11px; margin:18px 0 6px;"></div>
