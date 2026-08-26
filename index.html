@@ -173,7 +173,7 @@
 <script>
 "use strict";
 // ---- Auto-update: bump BOTH this number and version.json when you upload a new build ----
-var APP_VERSION = 20260826;   // format: YYYYMMDD of the build you upload
+var APP_VERSION = 20260827;   // format: YYYYMMDD of the build you upload
 (function checkUpdate(){
   try{
     fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
@@ -287,7 +287,7 @@ function clipName(e, ext){
   var t = (e && e.local ? e.local : "").replace(/:/g,"");
   return "drive-audio_"+(state.veh||"vehicle").replace(/\s+/g,"")+"_"+(state.date||today())+"_"+t+"."+ext;
 }
-var SOLO_CAP_MS = 20000;   // solo voice notes auto-stop after 20s (short by design)
+var SOLO_CAP_MS = 10000;   // solo voice notes: hard cap 10s (stops sooner when speech ends)
 var _pendingRec = null;    // mark id queued to record once the current clip stops
 var micPrimed = false;
 
@@ -306,7 +306,7 @@ function setRecUI(on){
 
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var SR_OK = !!SR;
-var _sr = null, _srId = null, _pendingTranscribe = null, _srFallback = null, _srWatch = null;
+var _sr = null, _srId = null, _pendingTranscribe = null, _srFallback = null, _srWatch = null, _srSilence = null;
 
 function noteInputFor(id){ return document.querySelector('#list .note[data-id="' + id + '"]'); }
 
@@ -351,7 +351,13 @@ function startTranscribe(id){
     }
     e.note = (base + display.join(" ")).replace(/\s+/g," ").trim();
     var inp = noteInputFor(id); if(inp) inp.value = e.note;   // live, no re-render (smooth)
+    if(!e.typeManual){                                        // auto-classify as words arrive
+      var g = classify(e.note);
+      if(g){ e.type = g; var sel = document.querySelector('.typesel[data-id="' + id + '"]'); if(sel) sel.value = g; }
+    }
     save();
+    clearTimeout(_srSilence);                                 // stop shortly after the driver stops talking
+    _srSilence = setTimeout(function(){ if(_sr && _srId === id){ try{ _sr.stop(); }catch(e){} } }, 1500);
   };
   r.onerror = function(ev){
     if(_srId === id && MR_OK && ev && (ev.error === "no-speech" || ev.error === "audio-capture" || ev.error === "network")){
@@ -359,9 +365,9 @@ function startTranscribe(id){
     }
   };
   r.onend = function(){
-    clearTimeout(_srWatch);
+    clearTimeout(_srWatch); clearTimeout(_srSilence);
     setRecUI(false); _sr = null; var done = _srId; _srId = null;
-    var de = entryById(done); if(de && !de.type){ var g = classify(de.note); if(g) de.type = g; }
+    var de = entryById(done); if(de && !de.typeManual){ var g = classify(de.note); if(g) de.type = g; }
     save(); render();
     if(_srFallback === done){ _srFallback = null; if(MR_OK) soloRecord(done); return; }
     if(_pendingTranscribe != null){ var nid = _pendingTranscribe; _pendingTranscribe = null; startTranscribe(nid); }
@@ -376,8 +382,9 @@ function startTranscribe(id){
   _srWatch = setTimeout(function(){
     if(_sr && _srId === id){
       try{ _sr.abort(); }catch(e){}
+      clearTimeout(_srSilence);
       _sr = null; _srId = null; setRecUI(false);
-      var de = entryById(id); if(de && !de.type){ var g = classify(de.note); if(g) de.type = g; }
+      var de = entryById(id); if(de && !de.typeManual){ var g = classify(de.note); if(g) de.type = g; }
       save(); render();
       if(_pendingTranscribe != null){ var nid = _pendingTranscribe; _pendingTranscribe = null; startTranscribe(nid); }
     }
@@ -555,6 +562,7 @@ document.getElementById("mark").addEventListener("click", function(){
 
   // 1. Add entry and paint just this row — constant time regardless of list size
   state.entries.unshift(newEntry);
+  if(!newEntry.typeManual && newEntry.note){ var _g = classify(newEntry.note); if(_g) newEntry.type = _g; }
   save();
   prependEntry(newEntry);
   confirmMark(newEntry.local);
@@ -720,6 +728,7 @@ document.getElementById("tags").addEventListener("click", function(e){
   (function(){
     if(!state.entries.length){ flash("tap MARK first"); return; }
     state.entries[0].type = c.getAttribute("data-t");
+    state.entries[0].typeManual = true;   // manual choice wins; auto-classify won't touch it
     save(); render();
   })();
 });
@@ -746,7 +755,7 @@ function buildEntryNode(e){
     state.entries = state.entries.filter(function(x){return x.id!==e.id;}); save(); render();
   });
   var tsel = div.querySelector(".typesel");
-  if(tsel) tsel.addEventListener("change", function(ev){ e.type = ev.target.value; save(); });
+  if(tsel) tsel.addEventListener("change", function(ev){ e.type = ev.target.value; e.typeManual = true; save(); });
   div.querySelector(".loc").addEventListener("change", function(ev){ e.location=ev.target.value; save(); });
   div.querySelector(".note").addEventListener("change", function(ev){
     e.note = ev.target.value;
