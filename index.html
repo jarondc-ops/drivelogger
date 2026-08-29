@@ -118,6 +118,9 @@
     border-radius:10px; padding:10px 12px; margin:0 0 12px; }
   .prime .btn{ flex:none; background:#2f66ff; color:#fff; border-color:#2f66ff; padding:11px 14px; font-size:14px; }
   .prime span{ color:#9fc2e8; font-size:12.5px; line-height:1.35; }
+  .voicerow{ display:flex; align-items:flex-start; gap:9px; margin:0 0 12px; font-size:12.5px; color:var(--muted); }
+  .voicerow input{ margin-top:3px; }
+  .voicerow .n{ color:#55617a; }
 </style>
 </head>
 <body>
@@ -136,6 +139,10 @@
     <input id="date" type="date">
     <input id="crew" placeholder="Crew: solo / two-person" autocomplete="off">
   </div>
+  <label class="voicerow" id="voicerow" style="display:none;">
+    <input type="checkbox" id="voiceToggle" checked>
+    <span>Voice notes on MARK <span class="n">— turn off if car media (e.g. SiriusXM on CarPlay) doesn't resume after a note</span></span>
+  </label>
 
   <div class="markwrap">
     <button class="markbtn" id="mark" type="button">MARK</button>
@@ -173,7 +180,7 @@
 <script>
 "use strict";
 // ---- Auto-update: bump BOTH this number and version.json when you upload a new build ----
-var APP_VERSION = 20260827;   // format: YYYYMMDD of the build you upload
+var APP_VERSION = 20260829;   // format: YYYYMMDD of the build you upload
 (function checkUpdate(){
   try{
     fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
@@ -292,6 +299,7 @@ var _pendingRec = null;    // mark id queued to record once the current clip sto
 var micPrimed = false;
 
 function isSolo(){ return !!(state.crew && state.crew.toLowerCase().indexOf("solo") > -1); }
+function voiceOn(){ return state.voice !== false; }
 
 function setRecUI(on){
   var btn = document.getElementById("mark"), bar = document.getElementById("recbar");
@@ -409,7 +417,9 @@ function primeMic(){
 
 function updatePrime(){
   var box = document.getElementById("prime"); if(!box) return;
-  box.style.display = (MR_OK && isSolo() && !micPrimed) ? "flex" : "none";
+  box.style.display = (MR_OK && isSolo() && !micPrimed && voiceOn()) ? "flex" : "none";
+  var vr = document.getElementById("voicerow");
+  if(vr) vr.style.display = isSolo() ? "flex" : "none";
 }
 
 function startRec(id, capMs){
@@ -568,7 +578,7 @@ document.getElementById("mark").addEventListener("click", function(){
   confirmMark(newEntry.local);
 
   if(navigator.vibrate) navigator.vibrate(40);
-  if(isSolo()){                                    // solo: one tap logs + captures a spoken note
+  if(isSolo() && voiceOn()){                        // solo: one tap logs + captures a spoken note
     if(SR_OK){
       if(_sr){ _pendingTranscribe = newEntry.id; try{ _sr.abort(); }catch(e){ _sr = null; } }   // interrupt now; don't wait on a hung stop()
       else if(!startTranscribe(newEntry.id) && MR_OK){ soloRecord(newEntry.id); }
@@ -632,22 +642,52 @@ var TAG_LABELS = {
   YELLOWLINE:"Yellow line", BLUELINE:"Blue line", PUDDLE:"Puddle", CONSTRUCTION:"Construction",
   AIRPORT:"Airport", SPORTS:"Sports", RAILROAD:"Railroad", EMERGENCY:"EMV",
   PEDDRIVE:"Ped in road", VRUPED:"Jaywalker", VRUALT:"Cyclist/skater", SIGNS:"Signs",
-  RECREATION:"Rec area", PEDPOSTURE:"Atypical ped", TRANSIT:"Transit", SCHOOLZONE:"School zone",
+  WILDLIFE:"Wildlife", PEDPOSTURE:"Atypical ped", TRANSIT:"Transit", SCHOOLZONE:"School zone",
   DOORING:"Dooring", TRAFFICCTRL:"Traffic ctrl", SFMAP:"SF map",
-  MOBILITYAID:"Mobility aid", GROUPCROSSING:"Group crossing", VEHSIGNAL:"Veh signal",
-  DBLPARK:"Double-parked", AGGRMERGE:"Aggressive merge", TOWTRAILER:"Tow / trailer",
-  STALLEDVEH:"Stalled vehicle", FADEDLANE:"Faded lane lines", WILDLIFE:"Wildlife", DEBRIS:"Road debris",
-  OTHER:"Other"
+  FADEDLANE:"Faded lane lines", SHOPPINGCART:"Shopping cart", TWOWAYSTOP:"2-way stop",
+  SFSLOPE:"SF slope", SUNGLARE:"Sun glare", TRAFFICLIGHTOUT:"Light out",
+  WEATHER:"Weather", OTHER:"Other"
 };
 // Shown when NOT launched from a mission link (broad, general-purpose set).
 var DEFAULT_CHIPS = ["EMERGENCY","VRUPED","MICROMOB","DELIVERYBOT","SIGNS","ROUNDABOUT",
-                     "RAILROAD","CONSTRUCTION","LANECLOSE","KEEPCLEAR","PEDDRIVE","OTHER"];
+                     "RAILROAD","CONSTRUCTION","LANECLOSE","KEEPCLEAR","PEDDRIVE","WEATHER","OTHER"];
 // Always available even in mission mode (the shared-focus markers + escape hatch).
-var CORE_CHIPS = ["EMERGENCY","RAILROAD","VRUPED","CONSTRUCTION","LANECLOSE","PEDDRIVE","OTHER"];
+var CORE_CHIPS = ["EMERGENCY","RAILROAD","VRUPED","CONSTRUCTION","LANECLOSE","PEDDRIVE","WEATHER","OTHER"];
 
 function labelFor(code){ return TAG_LABELS[code] || code; }
 
 // Options for a per-entry type dropdown (any mark can be classified any time).
+var SCENARIO_CATALOG_KEY = "atoms.drivelogger.scenarios.v1";
+var SCENARIO_CATALOG = Object.keys(TAG_LABELS);   // bundled fallback until a live fetch ever succeeds
+(function hydrateCatalogFromCache(){
+  if(!STORE_OK) return;
+  try{
+    var cached = JSON.parse(localStorage.getItem(SCENARIO_CATALOG_KEY));
+    // Use the last-known SERVER list as-is once we have one — not merged with the bundled
+    // fallback. A tag removed from the Scenarios tab should actually disappear from new
+    // marks' options, not persist forever just because it was cached once.
+    if(Array.isArray(cached) && cached.length) SCENARIO_CATALOG = cached;
+  }catch(e){}
+})();
+// Pull the live Scenarios tab from the Ops sheet so the dropdown's full catalog always
+// includes any tag added there — no logger redeploy needed to keep tags aligned.
+// Non-blocking: falls back to the bundled/cached list if offline or unset.
+function refreshScenarioCatalog(){
+  if(!OPS_ENDPOINT) return;
+  fetch(OPS_ENDPOINT + "?ts=" + Date.now(), { cache:"no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok || !Array.isArray(d.tags)) return;
+      var next = d.tags.map(function(t){ return String(t.tag||"").trim(); }).filter(Boolean);
+      if(!next.length) return;   // guard against an empty/broken response wiping the catalog
+      var changed = next.length !== SCENARIO_CATALOG.length || next.some(function(c){ return SCENARIO_CATALOG.indexOf(c) < 0; }) ||
+                    SCENARIO_CATALOG.some(function(c){ return next.indexOf(c) < 0; });
+      SCENARIO_CATALOG = next;   // the Scenarios tab is authoritative — replace, don't merge, so removed tags actually drop out
+      if(STORE_OK){ try{ localStorage.setItem(SCENARIO_CATALOG_KEY, JSON.stringify(SCENARIO_CATALOG)); }catch(e){} }
+      if(changed) render();   // pick up any added/removed tag in open dropdowns (runs once per load, not per-tap)
+    })
+    .catch(function(){});     // offline: keep the bundled/cached catalog, no error shown
+}
 function typeOptions(sel){
   // Build from the union of: this shift's assigned tags (state.chips), the mark's own
   // current value, and the known catalog. This guarantees any tag a lead adds on the
@@ -658,7 +698,7 @@ function typeOptions(sel){
     if(!seen[code]){ seen[code] = true; order.push(code); }
   }
   (state.chips || []).forEach(push);              // this shift's assigned tags
-  Object.keys(TAG_LABELS).forEach(push);          // the full known catalog
+  SCENARIO_CATALOG.forEach(push);                 // the full catalog — live-synced with the Scenarios tab
   push(sel);                                      // and always the current value
   // Alphabetical by label, with OTHER pinned last — matches the chip grid order.
   order = order.filter(function(c){ return c !== "OTHER"; });
@@ -691,8 +731,15 @@ function classify(note){
     ["PEDPOSTURE",  /\b(sitting|kneeling|lying|laying|prone|recumbent|slumped|on the ground)\b/],
     ["VRUPED",      /\b(jaywalk|jay walk|crossing mid.?block|pedestrian cross|ped crossing|person crossing)\b/],
     ["PEDDRIVE",    /\b(ped(estrian)? in (the )?road|in the roadway|walking in the road|in traffic lane)\b/],
-    ["RECREATION",  /\b(wildlife|playground|golden gate park|recreation| park )\b/],
-    ["SIGNS",       /\b(sign|speed limit|do not enter|no (left|right) turn|no turn on red|stop sign|yield|one way|signal)\b/]
+    ["WILDLIFE",    /\b(wildlife|playground|golden gate park|recreation| park |dog park)\b/],
+    ["FADEDLANE",   /\b(tar snakes?|faded lane|unclear lane|worn lane marking|no lane marking)\b/],
+    ["SHOPPINGCART",/\b(shopping carts?|nested (shopping )?carts?|cart corral)\b/],
+    ["TWOWAYSTOP",  /\b(2.way stop|two.way stop|unprotected left)\b/],
+    ["SFSLOPE",     /\b(steep (hill|slope|grade)|blind (crest|hill))\b/],
+    ["SUNGLARE",    /\b(sun glare|glare|backlit|back.?light(ing)?)\b/],
+    ["TRAFFICLIGHTOUT", /\b(light(s)? (out|dead)|broken (traffic )?light|signal (out|dead)|power outage.*(light|signal))\b/],
+    ["SIGNS",       /\b(sign|speed limit|do not enter|no (left|right) turn|no turn on red|stop sign|yield|one way|signal)\b/],
+    ["WEATHER",     /\b(rain(ing)?|downpour|snow(ing)?|sleet|hail(ing)?|storm(y)?|high wind|windy|flood(ing|ed)?|black ice|icy road|standing water|low visibility)\b/]
   ];
   for(var i=0;i<R.length;i++){ if(R[i][1].test(s)) return R[i][0]; }
   return "";
@@ -997,6 +1044,14 @@ var _pb = document.getElementById("primeBtn"); if(_pb) _pb.addEventListener("cli
 if(navigator.permissions && navigator.permissions.query){
   navigator.permissions.query({name:"microphone"}).then(function(st){ if(st.state==="granted") micPrimed=true; updatePrime(); }).catch(function(){ updatePrime(); });
 } else { updatePrime(); }
+
+var _vt = document.getElementById("voiceToggle");
+if(_vt){
+  _vt.checked = voiceOn();
+  _vt.addEventListener("change", function(){ state.voice = _vt.checked; save(); updatePrime(); });
+}
+updatePrime();   // also sets the voice-notes row's visibility based on crew, on first load
+refreshScenarioCatalog();
 
 renderChips();
 if(OPS_ENDPOINT){ var xb=document.getElementById('export'); if(xb) xb.textContent='Send to Ops Sheet'; }
