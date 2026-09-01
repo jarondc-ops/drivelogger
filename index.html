@@ -180,7 +180,7 @@
 <script>
 "use strict";
 // ---- Auto-update: bump BOTH this number and version.json when you upload a new build ----
-var APP_VERSION = 20260829;   // format: YYYYMMDD of the build you upload
+var APP_VERSION = 20260830;   // format: YYYYMMDD of the build you upload
 (function checkUpdate(){
   try{
     fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
@@ -314,7 +314,7 @@ function setRecUI(on){
 
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var SR_OK = !!SR;
-var _sr = null, _srId = null, _pendingTranscribe = null, _srFallback = null, _srWatch = null, _srSilence = null;
+var _sr = null, _srId = null, _srFallback = null, _srWatch = null, _srSilence = null;
 
 function noteInputFor(id){ return document.querySelector('#list .note[data-id="' + id + '"]'); }
 
@@ -369,17 +369,17 @@ function startTranscribe(id){
   };
   r.onerror = function(ev){
     if(_srId === id && MR_OK && ev && (ev.error === "no-speech" || ev.error === "audio-capture" || ev.error === "network")){
-      _pendingTranscribe = null; _srFallback = id;
+      _srFallback = id;
     }
   };
   r.onend = function(){
+    if(_srId !== id) return;
     clearTimeout(_srWatch); clearTimeout(_srSilence);
-    setRecUI(false); _sr = null; var done = _srId; _srId = null;
-    var de = entryById(done); if(de && !de.typeManual){ var g = classify(de.note); if(g) de.type = g; }
+    setRecUI(false); _sr = null; _srId = null;
+    var de = entryById(id); if(de && !de.typeManual){ var g = classify(de.note); if(g) de.type = g; }
     save(); render();
-    if(_srFallback === done){ _srFallback = null; if(MR_OK) soloRecord(done); return; }
-    if(_pendingTranscribe != null){ var nid = _pendingTranscribe; _pendingTranscribe = null; startTranscribe(nid); }
-    else flash("note transcribed");
+    if(_srFallback === id){ _srFallback = null; if(MR_OK) soloRecord(id); return; }
+    flash("note transcribed");
   };
   _sr = r; _srId = id;
   try { r.start(); } catch(err){ _sr = null; _srId = null; return false; }
@@ -394,7 +394,6 @@ function startTranscribe(id){
       _sr = null; _srId = null; setRecUI(false);
       var de = entryById(id); if(de && !de.typeManual){ var g = classify(de.note); if(g) de.type = g; }
       save(); render();
-      if(_pendingTranscribe != null){ var nid = _pendingTranscribe; _pendingTranscribe = null; startTranscribe(nid); }
     }
   }, SOLO_CAP_MS + 4000);
   return true;
@@ -580,7 +579,20 @@ document.getElementById("mark").addEventListener("click", function(){
   if(navigator.vibrate) navigator.vibrate(40);
   if(isSolo() && voiceOn()){                        // solo: one tap logs + captures a spoken note
     if(SR_OK){
-      if(_sr){ _pendingTranscribe = newEntry.id; try{ _sr.abort(); }catch(e){ _sr = null; } }   // interrupt now; don't wait on a hung stop()
+      if(_sr){
+        var prevId = _srId;
+        clearTimeout(_srWatch); clearTimeout(_srSilence);
+        try{ _sr.abort(); }catch(e){}
+        _sr = null; _srId = null;
+        var prevEntry = entryById(prevId);
+        if(prevEntry && !prevEntry.typeManual){ var pg = classify(prevEntry.note); if(pg) prevEntry.type = pg; }
+        save();
+        setRecUI(true);
+        var nid = newEntry.id;
+        setTimeout(function(){
+          if(!startTranscribe(nid) && MR_OK) soloRecord(nid);
+        }, 220);
+      }
       else if(!startTranscribe(newEntry.id) && MR_OK){ soloRecord(newEntry.id); }
     } else if(MR_OK){ soloRecord(newEntry.id); }                            // no speech API -> record a clip
   }
