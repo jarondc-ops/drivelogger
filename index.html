@@ -166,7 +166,8 @@
   <div class="saved" id="saved"></div>
 
   <div class="panel" id="panel">
-    <h2>Shift export (CSV)</h2>
+    <h2>Shift export</h2>
+    <div id="sendFailReason" style="display:none; color:#ff9d85; font-size:12.5px; margin:-6px 0 10px;"></div>
     <textarea id="exportText" readonly></textarea>
     <div class="row">
       <button class="btn primary" id="share" type="button">Share</button>
@@ -180,7 +181,7 @@
 <script>
 "use strict";
 // ---- Auto-update: bump BOTH this number and version.json when you upload a new build ----
-var APP_VERSION = 20260830;   // format: YYYYMMDD of the build you upload
+var APP_VERSION = 20260901;   // format: YYYYMMDD of the build you upload
 (function checkUpdate(){
   try{
     fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
@@ -914,12 +915,19 @@ function opsPayload(){
 function openExportPanel(){
   save();
   document.getElementById("exportText").value = csv();
+  var note = document.getElementById("sendFailReason");
+  if(note){ note.style.display = "none"; note.textContent = ""; }
   document.getElementById("panel").style.display = "block";
   document.getElementById("panel").scrollIntoView({behavior:"smooth", block:"start"});
 }
 function exportLabel(){ return OPS_ENDPOINT ? "Send to Ops Sheet" : "Export / Share"; }
+var _opsSending = false;   // synchronous in-flight guard — blocks a fast double-tap
+                           // even a split second before the button's disabled state
+                           // takes effect (the server also has its own lock as a backstop).
 function sendToOps(){
+  if(_opsSending){ flash("already sending\u2026"); return; }
   if(!state.entries.length){ flash("no marks to send"); return; }
+  _opsSending = true;
   save();
   var btn = document.getElementById("export");
   btn.disabled = true; btn.textContent = "Sending\u2026";
@@ -932,14 +940,23 @@ function sendToOps(){
       btn.classList.add("submitted");
       btn.textContent = "\u2713 Notes submitted at " + t;
       flash(res.added + " sent to Ops sheet");
+      if(navigator.vibrate) navigator.vibrate([25,60,25]);   // hard-to-miss confirmation, eyes-free
       clearTimeout(btn._t); btn._t = setTimeout(function(){
         btn.classList.remove("submitted"); btn.textContent = exportLabel();
-      }, 8000);
+      }, 20000);   // stays visible longer, since a quick glance mid-drive can easily miss 8s
     })
-    .catch(function(){
+    .catch(function(err){
       btn.disabled = false; btn.classList.remove("submitted"); btn.textContent = exportLabel();
-      flash("couldn't reach sheet — share manually"); openExportPanel();
-    });
+      var why = !navigator.onLine ? "device is offline"
+              : (err instanceof TypeError) ? "couldn't reach the Ops endpoint"
+              : (err && err.message) ? ("sheet said: " + err.message)
+              : "couldn't reach the Ops endpoint";
+      flash(why + " \u2014 share manually");
+      openExportPanel();
+      var note = document.getElementById("sendFailReason");
+      if(note){ note.textContent = "Direct send failed (" + why + "). Falling back to manual export below."; note.style.display = "block"; }
+    })
+    .finally(function(){ _opsSending = false; });
 }
 
 document.getElementById("export").addEventListener("click", function(){
