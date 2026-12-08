@@ -1,7 +1,7 @@
 {
-  "name": "Drive Logger",
-  "short_name": "Logger",
-  "description": "One-tap event marking for data-collection drives.",
+  "name": "Test Debrief",
+  "short_name": "Debrief",
+  "description": "End-of-day L2+ test debrief: mark events, then close out the day in one submit.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
