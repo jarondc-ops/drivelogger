@@ -18,7 +18,7 @@
   :root{
     --bg:#0a0e14; --panel:#141a24; --line:#243040; --ink:#eef3fb; --muted:#8a99ad;
     --mark:#ff5a3c; --mark-press:#e0472c; --ok:#3ddc84; --tag:#1f2a3a; --tag-on:#2f66ff; --warn:#ffb020;
-    --safety:#ff4d4f; --blocker:#ffb020; --obs:#4da3ff;
+    --safety:#ff4d4f; --blocker:#ffb020; --obs:#4da3ff; --eng:#1e9e55; --man:#2f66ff; --pau:#e8a200;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; background:var(--bg); color:var(--ink);
@@ -26,6 +26,7 @@
   body{padding:calc(14px + env(safe-area-inset-top)) 14px calc(48px + env(safe-area-inset-bottom)); max-width:560px; margin:0 auto;}
   h1{font-size:14px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:700;}
   h2{font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:22px 0 8px; font-weight:700;}
+  a{color:#7fb2ff;}
   .safety-note{background:#2a1214; border:1px solid #6b2226; color:#ffb4b6; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.45; margin-bottom:12px;}
   .safety-note b{color:#fff;}
   .banner{display:none; background:#241a05; border:1px solid #4a3a10; color:var(--warn); padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.4; margin-bottom:12px;}
@@ -38,6 +39,20 @@
   input::placeholder,textarea::placeholder{color:var(--muted);}
   input:disabled,textarea:disabled{opacity:.65;}
   .field{margin-bottom:10px;}
+  .track{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px;}
+  .trackrow{display:flex; align-items:center; gap:10px;}
+  .dot{width:12px; height:12px; border-radius:50%; background:var(--muted); flex:none;}
+  .dot.live{background:var(--ok); box-shadow:0 0 0 0 rgba(61,220,132,.6); animation:ping 1.6s infinite;}
+  @keyframes ping{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%{box-shadow:0 0 0 10px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+  .trackstat{flex:1; font-size:14px; line-height:1.35;}
+  .trackstat .sub{color:var(--muted); font-size:12px;}
+  .tbtn{min-height:44px; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:var(--tag); color:var(--ink); font-size:15px; font-weight:700;}
+  .tbtn.go{background:var(--ok); border-color:var(--ok); color:#04140a;}
+  .state{display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:6px; margin-top:10px;}
+  .state button{min-height:56px; border-radius:12px; border:1px solid var(--line); background:var(--tag); color:var(--ink); font-size:15px; font-weight:700; touch-action:manipulation;}
+  .state button.on[data-v=M]{background:var(--man); border-color:var(--man); color:#fff;}
+  .state button.on[data-v=E]{background:var(--eng); border-color:var(--eng); color:#fff;}
+  .state button.on[data-v=P]{background:var(--pau); border-color:var(--pau); color:#241a05;}
   .markbtn{width:100%; padding:40px 0; font-size:42px; font-weight:800; letter-spacing:.02em; border:none; border-radius:20px;
     background:var(--mark); color:#0a0e14; box-shadow:0 6px 0 var(--mark-press); transition:transform .05s, box-shadow .05s; touch-action:manipulation; margin:4px 0 6px;}
   .markbtn:active{transform:translateY(5px); box-shadow:0 1px 0 var(--mark-press);}
@@ -55,9 +70,12 @@
   .ev{background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px;}
   .ev.cat-Safety{border-left-color:var(--safety);} .ev.cat-Blocker{border-left-color:var(--blocker);} .ev.cat-Observation{border-left-color:var(--obs);}
   .ev.uncat{border-left-color:var(--mark);}
-  .evtop{display:flex; gap:8px; align-items:center; margin-bottom:8px;}
+  .evtop{display:flex; gap:8px; align-items:center; margin-bottom:6px;}
   .evtop input[type=time]{width:112px; padding:8px; flex:none;}
   .evtop .sp{flex:1;}
+  .facts{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); margin:0 0 8px;}
+  .pill{padding:3px 9px; border-radius:999px; background:var(--tag); color:var(--ink); font-size:12px; font-weight:700;}
+  .pill.E{background:var(--eng); color:#fff;} .pill.M{background:var(--man); color:#fff;} .pill.P{background:var(--pau); color:#241a05;}
   .del{width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:var(--tag); color:var(--muted); font-size:20px;}
   .seg{display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px;}
   .seg button,.chipb{flex:1 1 auto; min-height:44px; padding:8px 10px; font-size:14px; border-radius:10px; border:1px solid var(--line); background:var(--tag); color:var(--ink); touch-action:manipulation;}
@@ -65,8 +83,12 @@
   .seg.cats button.on[data-v=Safety]{background:var(--safety); border-color:var(--safety); color:#1a0204;}
   .seg.cats button.on[data-v=Blocker]{background:var(--blocker); border-color:var(--blocker); color:#241a05;}
   .seg.cats button.on[data-v=Observation]{background:var(--obs); border-color:var(--obs); color:#04121f;}
+  .seg.states button.on[data-v=E]{background:var(--eng); border-color:var(--eng);}
+  .seg.states button.on[data-v=M]{background:var(--man); border-color:var(--man);}
+  .seg.states button.on[data-v=P]{background:var(--pau); border-color:var(--pau); color:#241a05;}
   .chips{display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 4px;}
   .chipb{flex:none; min-height:36px; font-size:13px; padding:6px 10px;}
+  .chipb.on{background:var(--tag-on); border-color:var(--tag-on); color:#fff;}
   .microw{display:flex; gap:8px; align-items:flex-start;}
   .microw textarea{flex:1;}
   .mic{width:48px; height:48px; flex:none; border-radius:12px; border:1px solid var(--line); background:var(--tag); color:var(--ink); font-size:20px;}
@@ -87,13 +109,17 @@
   .empty{color:var(--muted); font-size:14px; text-align:center; padding:14px 6px; border:1px dashed var(--line); border-radius:12px; margin-bottom:10px;}
   .small{font-size:12px; color:var(--muted);}
   .rec{display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted); margin:2px 0 8px;}
+  #mapWrap{display:none; margin-bottom:8px;}
+  #map{height:360px; border-radius:12px; border:1px solid var(--line); background:#0f141c;}
+  .legend{font-size:12px; color:var(--muted); margin:6px 0;}
+  .leaflet-popup-content{color:#111; font-size:13px;}
 </style>
 </head>
 <body>
 <div class="saved" id="saved"></div>
 <h1>Test Debrief</h1>
 
-<div class="safety-note"><b>Safety issues can't wait for the debrief.</b> Stop the test and escalate to your TRE or the TOC first. No reply is not clearance to resume. Use this page to write it up afterward.</div>
+<div class="safety-note"><b>Safety issues can't wait for the debrief.</b> Stop the test and escalate to your test request engineer first. No reply is not clearance to resume. Use this page to write it up afterward.</div>
 <div class="banner" id="banner"></div>
 
 <div id="doneCard"></div>
@@ -103,19 +129,40 @@
   <div><label class="f" for="veh">Vehicle</label><input type="text" id="veh" placeholder="KB04-3953" autocomplete="off"></div>
   <div><label class="f" for="op">Operator</label><input type="text" id="op" placeholder="Your name" autocomplete="off"></div>
   <div><label class="f" for="date">Test date</label><input type="date" id="date"></div>
-  <div><label class="f" for="tre">Test request engineer</label><input type="text" id="tre" placeholder="TRE on shift" autocomplete="off"></div>
+  <div><label class="f" for="tre">Test request engineer</label><input type="text" id="tre" placeholder="Engineer on shift" autocomplete="off"></div>
 </div>
-<div class="field"><label class="f" for="build">Build or software version</label><input type="text" id="build" placeholder="Build shown on the test request" autocomplete="off"></div>
 <div class="small" id="tzline" style="margin-bottom:6px"></div>
 <div class="small" id="linkline"></div>
 
-<h2>Mark during the drive</h2>
+<h2>During the drive</h2>
+<div class="track">
+  <div class="trackrow">
+    <div class="dot" id="trackDot"></div>
+    <div class="trackstat" id="trackStat">Route tracking is off.</div>
+    <button class="tbtn go" id="trackBtn" type="button">Start</button>
+  </div>
+  <div class="state" id="stateSeg">
+    <button type="button" data-v="M">Manual</button>
+    <button type="button" data-v="E">Autonomy engaged</button>
+    <button type="button" data-v="P">Paused</button>
+  </div>
+  <div class="small" style="margin-top:8px" id="trackHint">Tap Start before you roll out. Keep this app open with the screen on. Locking the phone pauses the route. Set the drive state when it changes. Driving alone, leave it and set each event's drive state when parked.</div>
+</div>
 <div class="markwrap">
   <button class="markbtn" id="mark" type="button">MARK</button>
   <div class="marked" id="marked"></div>
 </div>
-<p class="hint">One tap stamps the time. Sort it into safety, blocker or observation when parked. Driving alone: tap MARK only. Everything else waits until you are parked.</p>
+<p class="hint">One tap saves the time, exact GPS spot, speed and drive state. Sort it into safety, blocker or observation when parked. Driving alone: tap MARK only. Everything else waits until you are parked.</p>
 <div class="rec" id="voiceRow"><label><input type="checkbox" id="voiceToggle"> Dictate a note after each MARK</label></div>
+
+<h2>Route map</h2>
+<button class="btn" id="mapBtn" type="button">Show today's route</button>
+<div id="mapWrap">
+  <div class="seg" id="mapMode"><button type="button" data-v="state" class="on">Color by drive state</button><button type="button" data-v="speed">Color by speed</button></div>
+  <div id="map"></div>
+  <div class="legend" id="legend"></div>
+  <div class="small" id="mapStats"></div>
+</div>
 
 <h2>Findings</h2>
 <div class="counts" id="counts"></div>
@@ -138,7 +185,6 @@
   <div class="chips" id="vstatChips"></div>
   <input type="text" id="vstat" placeholder="Parked and plugged in, needs charge, needs repair..." autocomplete="off">
 </div>
-<div class="field"><label class="f" for="notified">Who was notified</label><input type="text" id="notified" placeholder="Names and how (Slack, call, TOC)" autocomplete="off"></div>
 <div class="field"><label class="f" for="review">What needs review before the next run</label><textarea id="review" placeholder="Logs to check, fixes to confirm"></textarea></div>
 <div class="field"><label class="f" for="unres">Unresolved for the next operator</label><textarea id="unres" placeholder="Anything still open. Leave blank if nothing."></textarea></div>
 
@@ -150,11 +196,13 @@
 <div class="last" id="lastLine"></div>
 <div id="ver" style="text-align:center; color:var(--muted); font-size:11px; margin:18px 0 6px;"></div>
 
+<script src="config.js"></script>
+<script src="routemap.js"></script>
 <script>
 "use strict";
-var APP_VERSION = 20261208;   // bump this AND version.json when you upload a new build
-// Paste the Apps Script web app URL here after you deploy it (Deploy > New deployment > Web app).
-var DEBRIEF_ENDPOINT = "https://script.google.com/macros/s/AKfycbzyh6pr3MaSV3I0EBw_OTF4Raj08f5wCR9Mjw99kKvorglVtF9GGMn_6nsR7fxUFz2B0w/exec";
+var APP_VERSION = 20261215;   // bump this AND version.json when you upload a new build
+// The web app URL lives in config.js so new builds never overwrite it.
+var DEBRIEF_ENDPOINT = (window.DEBRIEF_ENDPOINT || "").trim();
 
 (function checkUpdate(){
   try{
@@ -169,40 +217,54 @@ var DEBRIEF_ENDPOINT = "https://script.google.com/macros/s/AKfycbzyh6pr3MaSV3I0E
   }catch(e){}
 })();
 
-var KEY = "atoms.debrief.v1", LAST_KEY = "atoms.debrief.last.v1";
+var KEY = "atoms.debrief.v1", LAST_KEY = "atoms.debrief.last.v1", TRACK_KEY = "atoms.debrief.track.v1";
 var STORE_OK = (function(){ try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }catch(e){ return false; } })();
 var TZ = (function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){ return ""; } })();
 var CATS = ["Safety","Blocker","Observation"];
+var STATE_NAME = { E:"Autonomy engaged", M:"Manual", P:"Paused" };
 var INTERVENTIONS = ["None","Steering wheel torque","Pause","SVD","Brake","Other"];
 var VSTATUS = ["Parked and plugged in","Parked, needs charge","Needs maintenance","Out of service"];
+var M_TO_FT = 3.28084, MPS_TO_MPH = 2.23694, MAX_POINTS = 8000;
 
 function pad(n){ return (n<10?"0":"")+n; }
 function today(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function hhmm(d){ d = d || new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+function hhmmss(d){ d = d || new Date(); return hhmm(d)+":"+pad(d.getSeconds()); }
 function uid(){ return "deb_" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function $(id){ return document.getElementById(id); }
 function banner(msg){ var b=$("banner"); b.textContent=msg; b.className = "banner" + (msg ? " show" : ""); }
 function flash(msg){ var el=$("saved"); el.textContent=msg; clearTimeout(el._t); el._t=setTimeout(function(){ el.textContent=""; },1400); }
+function mapLink(lat,lng){ return "https://www.google.com/maps?q=" + lat.toFixed(6) + "," + lng.toFixed(6); }
 
 function blank(){
-  return { id:uid(), veh:"", op:"", date:today(), tre:"", build:"", scope:"", thread:"", ticket:"", tok:"", crew:"",
-    events:[], outcome:"", stopReason:"", returnTime:"", vehStatus:"", notified:"", review:"", unresolved:"",
-    pending:null, submittedAt:null, submitInfo:null, voice:true };
+  return { id:uid(), veh:"", op:"", date:today(), tre:"", scope:"", thread:"", ticket:"", tok:"", crew:"",
+    events:[], outcome:"", stopReason:"", returnTime:"", vehStatus:"", review:"", unresolved:"",
+    driveState:"M", tracking:false, pending:null, submittedAt:null, submitInfo:null, voice:true };
 }
 function load(){
-  if(STORE_OK){ try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && s.events) return s; }catch(e){} }
+  if(STORE_OK){ try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && s.events){ if(!s.driveState) s.driveState = "M"; return s; } }catch(e){} }
   return blank();
 }
 var state = load();
+var track = (function(){ if(STORE_OK){ try{ var t = JSON.parse(localStorage.getItem(TRACK_KEY)); if(Array.isArray(t)) return t; }catch(e){} } return []; })();
 function save(){ if(!STORE_OK) return; try{ localStorage.setItem(KEY, JSON.stringify(state)); flash("saved"); }catch(e){} }
-if(!STORE_OK) banner("On-device saving is off. Open the app from your home-screen icon so your notes are kept.");
+var _trackDirty = false;
+function saveTrack(force){
+  if(!STORE_OK) return;
+  _trackDirty = true;
+  if(!force && saveTrack._t) return;
+  clearTimeout(saveTrack._t);
+  saveTrack._t = setTimeout(function(){ saveTrack._t = null; if(_trackDirty){ try{ localStorage.setItem(TRACK_KEY, JSON.stringify(track)); _trackDirty = false; }catch(e){} } }, force ? 0 : 15000);
+}
+if(!STORE_OK) banner("On-device saving is off. Open the app from your home-screen icon so your notes and route are kept.");
 
 function locked(){ return !!(state.submittedAt || state.pending); }
 function entryById(id){ for(var i=0;i<state.events.length;i++) if(state.events[i].id===id) return state.events[i]; return null; }
 
 /* ---------- link params ---------- */
 function stripQuery(){ try{ history.replaceState(null,"",window.location.pathname); }catch(e){} }
+function resetDay(){ stopTracking(); state = blank(); track = []; saveTrack(true); }
 (function applyUrlParams(){
   var qs = window.location.search; if(!qs || qs.length < 2) return;
   var p = {};
@@ -213,12 +275,13 @@ function stripQuery(){ try{ history.replaceState(null,"",window.location.pathnam
   if(!(p.veh || p.tok)) { stripQuery(); return; }
   var diff = (p.veh && state.veh && p.veh !== state.veh) || (p.date && state.date && p.date !== state.date);
   if(diff){
-    var hasWork = state.events.length && !state.submittedAt && !state.pending;
-    if(hasWork && !confirm("Start a new test day for " + (p.veh || state.veh) + "? The unsent notes for " + state.veh + " on " + state.date + " will be cleared.")){ stripQuery(); return; }
-    if(state.submittedAt || state.pending){ if(state.pending){ stripQuery(); return; } rememberLast(); }
-    state = blank();
+    var hasWork = (state.events.length || track.length) && !state.submittedAt && !state.pending;
+    if(hasWork && !confirm("Start a new test day for " + (p.veh || state.veh) + "? The unsent notes and route for " + state.veh + " on " + state.date + " will be cleared.")){ stripQuery(); return; }
+    if(state.pending){ stripQuery(); return; }
+    if(state.submittedAt) rememberLast();
+    resetDay();
   }
-  ["veh","op","date","tre","build","crew"].forEach(function(k){ if(p[k]) state[k] = p[k]; });
+  ["veh","op","date","tre","crew"].forEach(function(k){ if(p[k]) state[k] = p[k]; });
   if(p.thread) state.thread = p.thread;
   if(p.ticket) state.ticket = p.ticket;
   if(p.tok) state.tok = p.tok;
@@ -227,34 +290,147 @@ function stripQuery(){ try{ history.replaceState(null,"",window.location.pathnam
 
 function rememberLast(){
   if(!STORE_OK || !state.submittedAt) return;
-  try{ localStorage.setItem(LAST_KEY, JSON.stringify({ veh:state.veh, date:state.date, at:state.submittedAt })); }catch(e){}
+  try{ localStorage.setItem(LAST_KEY, JSON.stringify({ veh:state.veh, date:state.date, at:state.submittedAt, route:(state.submitInfo||{}).route_url||"" })); }catch(e){}
+}
+
+/* ---------- GPS route tracking ---------- */
+var _watch = null, _lastFix = null, _prevRaw = null, _wake = null, _gpsErr = "";
+function fixFrom(pos){
+  var c = pos.coords, t = pos.timestamp || Date.now();
+  var mph = (c.speed != null && !isNaN(c.speed) && c.speed >= 0) ? c.speed * MPS_TO_MPH : null;
+  if(mph == null && _prevRaw){   // some phones give no speed: work it out from the last fix
+    var dt = (t - _prevRaw.t) / 1000;
+    if(dt >= 1 && dt <= 30) mph = (RouteMap.metersBetween(_prevRaw, { lat:c.latitude, lng:c.longitude }) / dt) * MPS_TO_MPH;
+  }
+  return { t:t, lat:c.latitude, lng:c.longitude, acc:c.accuracy != null ? c.accuracy * M_TO_FT : null, mph: mph };
+}
+function onFix(pos){
+  var f = fixFrom(pos);
+  _prevRaw = f; _lastFix = f; _gpsErr = "";
+  if(f.acc != null && f.acc > 330) { renderTrack(); return; }          // worse than about 100 m: skip for the route
+  var last = track.length ? track[track.length-1] : null;
+  var sec = Math.round(f.t / 1000);
+  var keep = !last;
+  if(last){
+    var dt = sec - last[0], moved = RouteMap.metersBetween({ lat:last[1], lng:last[2] }, f);
+    keep = last[5] !== state.driveState || (dt >= 5 && (moved >= 15 || dt >= 30));
+  }
+  if(keep){
+    track.push([sec, +f.lat.toFixed(6), +f.lng.toFixed(6), f.mph == null ? null : +f.mph.toFixed(1), f.acc == null ? null : Math.round(f.acc), state.driveState]);
+    saveTrack(false);
+  }
+  renderTrack();
+}
+function onGpsErr(err){
+  _gpsErr = err && err.code === 1 ? "Location is blocked. Allow location for this app in the phone's settings, then tap Start again."
+    : "Waiting for GPS...";
+  if(err && err.code === 1){ stopTracking(); banner(_gpsErr); }
+  renderTrack();
+}
+function wakeOn(){
+  try{ if(navigator.wakeLock && !_wake) navigator.wakeLock.request("screen").then(function(w){ _wake = w; w.addEventListener("release", function(){ _wake = null; }); }).catch(function(){}); }catch(e){}
+}
+function startTracking(){
+  if(locked()) return;
+  if(!navigator.geolocation){ banner("This phone or browser cannot share location, so the route can't be tracked."); return; }
+  if(_watch == null) _watch = navigator.geolocation.watchPosition(onFix, onGpsErr, { enableHighAccuracy:true, maximumAge:0, timeout:20000 });
+  state.tracking = true; save(); wakeOn(); renderTrack();
+}
+function stopTracking(){
+  if(_watch != null){ try{ navigator.geolocation.clearWatch(_watch); }catch(e){} _watch = null; }
+  if(_wake){ try{ _wake.release(); }catch(e){} _wake = null; }
+  if(state.tracking){ state.tracking = false; save(); }
+  saveTrack(true); renderTrack();
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden){ saveTrack(true); return; }
+  if(state.tracking){ wakeOn(); if(_watch == null) startTracking(); }
+});
+window.addEventListener("pagehide", function(){ saveTrack(true); });
+
+function fmtAcc(ft){ return ft == null ? "" : "±" + (ft < 100 ? Math.round(ft) : Math.round(ft/10)*10) + " ft"; }
+function renderTrack(){
+  var on = !!state.tracking && _watch != null;
+  $("trackDot").className = "dot" + (on ? " live" : "");
+  $("trackBtn").textContent = on ? "Stop" : (track.length ? "Resume" : "Start");
+  $("trackBtn").className = "tbtn" + (on ? "" : " go");
+  $("trackBtn").disabled = locked();
+  var pts = toPoints(), st = RouteMap.stats(pts);
+  var line;
+  if(on){
+    line = "<b>Tracking.</b> " + st.miles.toFixed(1) + " mi so far";
+    if(_lastFix) line += '<div class="sub">' + (_lastFix.mph != null ? Math.round(_lastFix.mph) + " mph · " : "") + "GPS " + fmtAcc(_lastFix.acc) + " · " + track.length + " points</div>";
+    else line += '<div class="sub">' + esc(_gpsErr || "Waiting for GPS...") + "</div>";
+  } else line = track.length ? ("Route paused. " + st.miles.toFixed(1) + " mi, " + track.length + " points saved.") : "Route tracking is off.";
+  $("trackStat").innerHTML = line;
+  Array.prototype.forEach.call($("stateSeg").children, function(b){ b.classList.toggle("on", b.getAttribute("data-v") === state.driveState); b.disabled = locked(); });
+}
+$("trackBtn").addEventListener("click", function(){ if(state.tracking && _watch != null) stopTracking(); else startTracking(); });
+$("stateSeg").addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest("button") : null; if(!b || locked()) return;
+  state.driveState = b.getAttribute("data-v"); save();
+  if(_lastFix && state.tracking) onFix({ coords:{ latitude:_lastFix.lat, longitude:_lastFix.lng, accuracy:_lastFix.acc == null ? null : _lastFix.acc / M_TO_FT, speed:_lastFix.mph == null ? null : _lastFix.mph / MPS_TO_MPH }, timestamp: _lastFix.t + 1 });   // pin the change to the last known spot
+  if(navigator.vibrate) navigator.vibrate(20);
+  renderTrack();
+});
+function toPoints(){
+  return track.map(function(q){ return { t:q[0], label:hhmmss(new Date(q[0]*1000)), lat:q[1], lng:q[2], mph:q[3], acc:q[4], state:q[5]||"" }; });
 }
 
 /* ---------- MARK ---------- */
 function newEvent(ts){
-  return { id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), ts:ts||new Date().toISOString(), time:hhmm(ts?new Date(ts):new Date()),
-    cat:"", loc:"", what:"", intervention:"", keypad:"", rtd:"", link:"", notified:"", review:"", latlng:"" };
+  var d = ts ? new Date(ts) : new Date();
+  return { id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), ts:d.toISOString(), time:hhmm(d), sec:hhmmss(d),
+    cat:"", loc:"", locAuto:false, what:"", intervention:"", keypad:"", rtd:"", link:"", review:"",
+    lat:null, lng:null, acc:null, mph:null, driveState:state.driveState || "" };
+}
+function setEventFix(e, f){
+  if(!f) return false;
+  if(e.acc != null && f.acc != null && f.acc >= e.acc) return false;   // keep the sharper fix
+  e.lat = +f.lat.toFixed(6); e.lng = +f.lng.toFixed(6); e.acc = f.acc == null ? null : Math.round(f.acc);
+  if(f.mph != null) e.mph = +f.mph.toFixed(1);
+  return true;
+}
+function placeName(e){
+  if(e.loc || !navigator.onLine || e.lat == null) return;
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=" + e.lat + "&lon=" + e.lng, { headers:{ "Accept-Language":"en" } })
+    .then(function(r){ return r.json(); }).then(function(j){
+      var a = (j && j.address) || {}, road = a.road || a.pedestrian || a.footway || a.parking || "";
+      var town = a.city || a.town || a.village || a.suburb || "";
+      var name = [road, town].filter(Boolean).join(", ");
+      if(name && !e.loc){ e.loc = name; e.locAuto = true; save(); var f = document.querySelector('[data-f="loc"][data-id="'+e.id+'"]'); if(f && !f.value) f.value = name; }
+    }).catch(function(){});
 }
 function confirmMark(t){
   var m=$("marked"); m.textContent = "Marked " + t; m.classList.add("show");
   clearTimeout(m._t); m._t=setTimeout(function(){ m.classList.remove("show"); },1200);
 }
+function captureLocation(e){
+  var markedAt = Date.parse(e.ts);
+  if(_lastFix && Math.abs(_lastFix.t - markedAt) < 5000) setEventFix(e, _lastFix);   // instant, from the live route
+  if(!navigator.geolocation) return;
+  try{
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var f = fixFrom(pos);
+      if(Math.abs(f.t - markedAt) > 15000) return;
+      if(e.lat == null || (f.acc != null && (e.acc == null || f.acc < e.acc))){ setEventFix(e, f); save(); refreshFacts(e); placeName(e); }
+    }, function(){}, { enableHighAccuracy:true, maximumAge:0, timeout:10000 });
+  }catch(err){}
+  placeName(e);
+}
 $("mark").addEventListener("click", function(){
   if(locked()) return;
-  var e = newEvent(); state.events.push(e); save();
+  if(!state.tracking) startTracking();   // the first MARK also starts the route
+  var e = newEvent(); state.events.push(e);
+  captureLocation(e); save();
   if(navigator.vibrate) navigator.vibrate(30);
   confirmMark(e.time);
-  try{
-    if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(p){
-      e.latlng = p.coords.latitude.toFixed(5) + "," + p.coords.longitude.toFixed(5); save();
-    }, function(){}, { enableHighAccuracy:true, maximumAge:20000, timeout:8000 });
-  }catch(err){}
-  render(true);
+  render();
   if(state.voice !== false && SR_OK) startDictation(e.id);
 });
 $("addBtn").addEventListener("click", function(){
   if(locked()) return;
-  var e = newEvent(); state.events.push(e); save(); render(true);
+  var e = newEvent(); e.driveState = ""; state.events.push(e); save(); render();
   var f = document.querySelector('[data-f="loc"][data-id="'+e.id+'"]'); if(f) f.focus();
 });
 
@@ -303,35 +479,48 @@ function startDictation(id){
 function stopDictation(){ if(_sr){ try{ _sr.stop(); }catch(e){} } }
 
 /* ---------- rendering ---------- */
-function seg(name, opts, val, id, dis){
-  return '<div class="seg'+(name==="cat"?" cats":"")+'" data-seg="'+name+'" data-id="'+id+'">' + opts.map(function(o){
-    return '<button type="button" data-v="'+esc(o)+'"'+(o===val?' class="on"':'')+(dis?' disabled':'')+'>'+esc(o)+'</button>'; }).join("") + '</div>';
+function seg(name, opts, val, id, dis, labels){
+  var cls = name === "cat" ? " cats" : name === "driveState" ? " states" : "";
+  return '<div class="seg'+cls+'" data-seg="'+name+'" data-id="'+id+'">' + opts.map(function(o){
+    return '<button type="button" data-v="'+esc(o)+'"'+(o===val?' class="on"':'')+(dis?' disabled':'')+'>'+esc(labels ? labels[o] : o)+'</button>'; }).join("") + '</div>';
 }
+function factsHtml(e){
+  var bits = [];
+  if(e.sec || e.time) bits.push(esc(e.sec || e.time));
+  if(e.mph != null) bits.push('<span class="pill">' + Math.round(e.mph) + ' mph</span>');
+  if(e.driveState) bits.push('<span class="pill ' + e.driveState + '">' + esc(STATE_NAME[e.driveState]) + '</span>');
+  if(e.lat != null) bits.push(fmtAcc(e.acc) + ' · <a href="' + mapLink(e.lat, e.lng) + '" target="_blank" rel="noopener">Map</a>');
+  else bits.push(e.ts && Date.now() - Date.parse(e.ts) < 15000 ? "Getting GPS..." : "No GPS fix");
+  return bits.join(" · ");
+}
+function refreshFacts(e){ var el = document.querySelector('.facts[data-id="'+e.id+'"]'); if(el) el.innerHTML = factsHtml(e); }
 function evHtml(e, dis){
   var d = dis ? " disabled" : "";
-  var intChips = INTERVENTIONS.map(function(x){ return '<button type="button" class="chipb" data-act="int" data-id="'+e.id+'" data-v="'+esc(x)+'"'+d+'>'+esc(x)+'</button>'; }).join("");
+  var cur = e.intervention ? e.intervention.split(/,\s*/) : [];
+  var intChips = INTERVENTIONS.map(function(x){ return '<button type="button" class="chipb'+(cur.indexOf(x)>-1?' on':'')+'" data-act="int" data-id="'+e.id+'" data-v="'+esc(x)+'"'+d+'>'+esc(x)+'</button>'; }).join("");
   return '<div class="ev '+(e.cat?('cat-'+e.cat):'uncat')+'" data-eid="'+e.id+'">' +
     '<div class="evtop"><input type="time" data-f="time" data-id="'+e.id+'" value="'+esc(e.time)+'"'+d+'><div class="sp"></div>' +
     (dis?'':'<button type="button" class="del" data-act="del" data-id="'+e.id+'" aria-label="Delete finding">&times;</button>') + '</div>' +
+    '<div class="facts" data-id="'+e.id+'">' + factsHtml(e) + '</div>' +
     seg("cat", CATS, e.cat, e.id, dis) +
-    '<div class="field"><input type="text" data-f="loc" data-id="'+e.id+'" value="'+esc(e.loc)+'" placeholder="Location (cross streets or landmark)"'+d+'></div>' +
+    '<div class="field"><input type="text" data-f="loc" data-id="'+e.id+'" value="'+esc(e.loc)+'" placeholder="'+(e.lat!=null?'Location (filled from GPS when online, edit if needed)':'Location (cross streets or landmark)')+'"'+d+'></div>' +
     '<div class="microw"><textarea data-f="what" data-id="'+e.id+'" placeholder="What happened"'+d+'>'+esc(e.what)+'</textarea>' +
     (SR_OK && !dis ? '<button type="button" class="mic" data-act="mic" data-id="'+e.id+'" aria-label="Dictate">&#127908;</button>' : '') + '</div>' +
-    '<label class="f" style="margin-top:8px">Operator intervention</label>' +
+    '<label class="f" style="margin-top:8px">Drive state at the time</label>' + seg("driveState", ["E","M","P"], e.driveState, e.id, dis, STATE_NAME) +
+    '<label class="f">Operator intervention</label>' +
     '<input type="text" data-f="intervention" data-id="'+e.id+'" value="'+esc(e.intervention)+'" placeholder="What you did (tap a chip or type)"'+d+'>' +
     '<div class="chips">'+intChips+'</div>' +
-    '<details class="more"'+((e.link||e.notified||e.review||e.keypad||e.rtd)?' open':'')+'><summary>More: keypad mark, RTD, log link, notified, review</summary>' +
+    '<details class="more"'+((e.link||e.review||e.keypad||e.rtd)?' open':'')+'><summary>More: keypad mark, RTD, log link, review</summary>' +
     '<label class="f">Mark Event pressed on keypad?</label>' + seg("keypad", ["Yes","No","Not sure"], e.keypad, e.id, dis) +
     '<label class="f">RTD needed?</label>' + seg("rtd", ["Yes","No","Not sure"], e.rtd, e.id, dis) +
     '<div class="field"><label class="f">Log or issue link</label><input type="text" data-f="link" data-id="'+e.id+'" value="'+esc(e.link)+'" placeholder="Paste a link if you have one"'+d+'></div>' +
-    '<div class="field"><label class="f">Who was notified (this finding)</label><input type="text" data-f="notified" data-id="'+e.id+'" value="'+esc(e.notified)+'"'+d+'></div>' +
     '<div class="field"><label class="f">Review before next run (this finding)</label><input type="text" data-f="review" data-id="'+e.id+'" value="'+esc(e.review)+'"'+d+'></div>' +
     '</details></div>';
 }
-function sortedEvents(){ return state.events.slice().sort(function(a,b){ return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; }); }
+function sortedEvents(){ return state.events.slice().sort(function(a,b){ var x = a.sec || a.time, y = b.sec || b.time; return x < y ? -1 : x > y ? 1 : 0; }); }
 function counts(){ var c={Safety:0,Blocker:0,Observation:0,none:0}; state.events.forEach(function(e){ if(e.cat) c[e.cat]++; else c.none++; }); return c; }
 
-function render(scrollNew){
+function render(){
   var dis = locked();
   var list = $("list");
   if(!state.events.length) list.innerHTML = '<div class="empty">No findings yet. If nothing comes up today, leave this empty and the debrief will read "No issues observed."</div>';
@@ -339,11 +528,9 @@ function render(scrollNew){
   var c = counts();
   $("counts").innerHTML = state.events.length ?
     '<span class="s">'+c.Safety+' safety</span><span class="b">'+c.Blocker+' blockers</span><span class="o">'+c.Observation+' observations</span>' + (c.none ? '<span>'+c.none+' to sort</span>' : '') : '';
-  ["veh","op","date","tre","build","scope","ret","vstat","notified","review","unres","stopReason"].forEach(function(k){
-    var el = $(k); if(!el) return; el.disabled = dis;
-  });
-  $("veh").value = state.veh; $("op").value = state.op; $("date").value = state.date || today(); $("tre").value = state.tre; $("build").value = state.build;
-  $("scope").value = state.scope; $("ret").value = state.returnTime; $("vstat").value = state.vehStatus; $("notified").value = state.notified;
+  ["veh","op","date","tre","scope","ret","vstat","review","unres","stopReason"].forEach(function(k){ var el = $(k); if(el) el.disabled = dis; });
+  $("veh").value = state.veh; $("op").value = state.op; $("date").value = state.date || today(); $("tre").value = state.tre;
+  $("scope").value = state.scope; $("ret").value = state.returnTime; $("vstat").value = state.vehStatus;
   $("review").value = state.review; $("unres").value = state.unresolved; $("stopReason").value = state.stopReason;
   Array.prototype.forEach.call($("outcomeSeg").children, function(b){ b.classList.toggle("on", b.getAttribute("data-v")===state.outcome); b.disabled = dis; });
   $("stopWrap").style.display = state.outcome === "Stopped early" ? "block" : "none";
@@ -358,15 +545,11 @@ function render(scrollNew){
     if(!state.ticket) ll.push("No Linear ticket linked, so there will be no Linear comment.");
   }
   $("linkline").textContent = ll.join(" ");
-  renderDone(); renderLast();
+  renderDone(); renderLast(); renderTrack();
   $("submit").style.display = state.submittedAt ? "none" : "block";
   $("submit").disabled = !!state.pending;
-  $("newBtn").style.display = (state.submittedAt || state.events.length || state.outcome) ? "block" : "none";
-  if(scrollNew){ var cards = list.querySelectorAll(".ev.uncat"); if(cards.length && cards[0].scrollIntoView) { /* keep MARK in view while driving */ } }
-  Array.prototype.forEach.call(document.querySelectorAll('.chipb[data-act="int"]'), function(b){
-    var e = entryById(b.getAttribute("data-id")); var has = e && e.intervention && e.intervention.split(/,\s*/).indexOf(b.getAttribute("data-v")) > -1;
-    b.classList.toggle("on", !!has);
-  });
+  $("newBtn").style.display = (state.submittedAt || state.events.length || state.outcome || track.length) ? "block" : "none";
+  if(_mapOpen) drawMap();
 }
 
 function infoWord(s){ return s === "posted" ? "posted" : s === "no target" ? "not linked" : "queued, finishes on its own"; }
@@ -376,7 +559,8 @@ function renderDone(){
     var d = new Date(state.submittedAt), inf = state.submitInfo || {};
     el.innerHTML = '<div class="done"><div class="big">Submitted at ' + esc(hhmm(d)) + '</div>' +
       esc(d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})) + ' for ' + esc(state.veh) + '.<br>' +
-      '<span class="small" style="color:#9fd9b5">Slack reply: ' + infoWord(inf.slack) + '. Linear comment: ' + infoWord(inf.linear) + '.</span></div>';
+      '<span class="small" style="color:#9fd9b5">Slack reply: ' + infoWord(inf.slack) + '. Linear comment: ' + infoWord(inf.linear) + '.</span>' +
+      (inf.route_url ? '<br><a href="' + esc(inf.route_url) + '" target="_blank" rel="noopener">Open the route map</a>' : '') + '</div>';
   } else if(state.pending){
     el.innerHTML = '<div class="done wait"><div class="big">Saved on this phone</div>Not sent yet. It will send on its own when you have signal. Keep this app on your home screen.' +
       '<div style="margin-top:8px"><button class="btn" id="retryBtn" type="button">Send now</button></div><div class="small" id="sendMsg" style="color:#ffe2a8"></div></div>';
@@ -389,12 +573,37 @@ function renderLast(){
   el.textContent = (s && !state.submittedAt) ? ("Last debrief: " + s.veh + ", " + s.date + ", submitted " + hhmm(new Date(s.at)) + " on " + new Date(s.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}) + ".") : "";
 }
 
+/* ---------- route map ---------- */
+var _mapOpen = false, _mapMode = "state";
+function drawMap(){
+  RouteMap.load().then(function(){
+    var evs = state.events.map(function(e){ return { time:e.sec || e.time, lat:e.lat, lng:e.lng, mph:e.mph, state:e.driveState, category:e.cat, what:e.what, location:e.loc }; });
+    RouteMap.draw($("map"), toPoints(), evs, { mode:_mapMode });
+    $("legend").innerHTML = RouteMap.legend(_mapMode);
+    var st = RouteMap.stats(toPoints());
+    $("mapStats").textContent = track.length ? (st.miles.toFixed(1) + " mi driven, " + st.engagedMiles.toFixed(1) + " mi with autonomy engaged, top speed " + Math.round(st.top) + " mph.") : "No route yet. Tap Start during the drive.";
+  }).catch(function(){ $("mapStats").textContent = "The map needs signal to load. Your route is still saved and will be sent with the debrief."; });
+}
+$("mapBtn").addEventListener("click", function(){
+  _mapOpen = !_mapOpen;
+  $("mapWrap").style.display = _mapOpen ? "block" : "none";
+  $("mapBtn").textContent = _mapOpen ? "Hide the route map" : "Show today's route";
+  if(_mapOpen) drawMap();
+});
+$("mapMode").addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest("button") : null; if(!b) return;
+  _mapMode = b.getAttribute("data-v");
+  Array.prototype.forEach.call($("mapMode").children, function(x){ x.classList.toggle("on", x === b); });
+  drawMap();
+});
+
 /* ---------- events (delegated) ---------- */
 $("list").addEventListener("input", function(ev){
   var t = ev.target, f = t.getAttribute("data-f"), id = t.getAttribute("data-id"); if(!f || !id) return;
   var e = entryById(id); if(!e) return;
-  e[f === "what" ? "what" : f] = t.value;
-  if(f === "time"){ e.ts = isoFor(state.date, t.value) || e.ts; }
+  e[f] = t.value;
+  if(f === "loc") e.locAuto = false;
+  if(f === "time"){ e.ts = isoFor(state.date, t.value) || e.ts; e.sec = t.value; }
   save();
 });
 $("list").addEventListener("click", function(ev){
@@ -417,7 +626,7 @@ function isoFor(date, hm){
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""), t = /^(\d{1,2}):(\d{2})$/.exec(hm||""); if(!m || !t) return "";
   return new Date(+m[1], +m[2]-1, +m[3], +t[1], +t[2]).toISOString();
 }
-var FIELD_MAP = { veh:"veh", op:"op", date:"date", tre:"tre", build:"build", scope:"scope", ret:"returnTime", vstat:"vehStatus", notified:"notified", review:"review", unres:"unresolved", stopReason:"stopReason" };
+var FIELD_MAP = { veh:"veh", op:"op", date:"date", tre:"tre", scope:"scope", ret:"returnTime", vstat:"vehStatus", review:"review", unres:"unresolved", stopReason:"stopReason" };
 Object.keys(FIELD_MAP).forEach(function(id){
   $(id).addEventListener("input", function(){ if(locked()) return; state[FIELD_MAP[id]] = $(id).value; save(); });
 });
@@ -434,7 +643,7 @@ $("voiceToggle").addEventListener("change", function(){ state.voice = $("voiceTo
 
 /* ---------- validate, build, send ---------- */
 function validate(){
-  var errs = [], c = counts();
+  var errs = [];
   if(!state.veh.trim()) errs.push("Add the vehicle.");
   if(!state.op.trim()) errs.push("Add your name.");
   if(!state.tok) errs.push("This page was not opened from a shift link. Open the link from your calendar event or the Slack post.");
@@ -443,25 +652,35 @@ function validate(){
   if(!state.scope.trim()) errs.push("Add the route or test scope.");
   if(!state.returnTime) errs.push("Add the vehicle return time.");
   if(!state.vehStatus.trim()) errs.push("Add the vehicle status now.");
-  state.events.forEach(function(e,i){
+  state.events.forEach(function(e){
     var n = "Finding at " + (e.time || "?");
     if(!e.cat) errs.push(n + ": pick safety, blocker or observation.");
     if(!e.what.trim()) errs.push(n + ": add what happened.");
-    if(!e.loc.trim()) errs.push(n + ": add the location.");
+    if(e.lat == null && !e.loc.trim()) errs.push(n + ": no GPS fix, so add the location.");
+    if(!e.driveState) errs.push(n + ": pick the drive state at the time.");
   });
-  if(c.Safety && !state.notified.trim()) errs.push("A safety issue is logged. Add who was notified.");
   var box = $("errs");
   if(errs.length){ box.innerHTML = "Before you submit:<ul>" + errs.map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("") + "</ul>"; box.className = "errs show"; if(box.scrollIntoView) box.scrollIntoView({behavior:"smooth", block:"center"}); return false; }
   box.className = "errs"; return true;
 }
+function thinTrack(t){
+  if(t.length <= MAX_POINTS) return t.slice();
+  var step = t.length / MAX_POINTS, out = [], next = 0;
+  for(var i=0;i<t.length;i++){
+    var change = i > 0 && t[i][5] !== t[i-1][5];
+    if(i >= next || change || i === t.length-1){ out.push(t[i]); if(i >= next) next += step; }
+  }
+  return out;
+}
 function buildPayload(){
   return {
-    v:1, id:state.id, token:state.tok, tz:TZ, submitted_at:new Date().toISOString(), test_date:state.date, operator:state.op.trim(), tre:state.tre.trim(),
-    vehicle:state.veh.trim(), build:state.build.trim(), scope:state.scope.trim(), outcome:state.outcome, stopped_reason:state.stopReason.trim(),
-    return_time:state.returnTime, vehicle_status:state.vehStatus.trim(), notified:state.notified.trim(), review:state.review.trim(), unresolved:state.unresolved.trim(),
+    v:2, id:state.id, token:state.tok, tz:TZ, submitted_at:new Date().toISOString(), test_date:state.date, operator:state.op.trim(), tre:state.tre.trim(),
+    vehicle:state.veh.trim(), scope:state.scope.trim(), outcome:state.outcome, stopped_reason:state.stopReason.trim(),
+    return_time:state.returnTime, vehicle_status:state.vehStatus.trim(), review:state.review.trim(), unresolved:state.unresolved.trim(),
     booking_thread_url:state.thread, linear_ticket:state.ticket,
-    events: state.events.map(function(e){ return { category:e.cat, time:e.ts, time_local:e.time, location:e.loc.trim(), what:e.what.trim(), intervention:e.intervention.trim(),
-      keypad_mark:e.keypad, rtd:e.rtd, link:e.link.trim(), notified:e.notified.trim(), review:e.review.trim(), latlng:e.latlng }; })
+    events: state.events.map(function(e){ return { category:e.cat, time:e.ts, time_local:e.sec || e.time, location:e.loc.trim(), what:e.what.trim(), intervention:e.intervention.trim(),
+      keypad_mark:e.keypad, rtd:e.rtd, link:e.link.trim(), review:e.review.trim(), lat:e.lat, lng:e.lng, accuracy_ft:e.acc, speed_mph:e.mph, drive_state:e.driveState }; }),
+    track: thinTrack(track)
   };
 }
 $("submit").addEventListener("click", function(){
@@ -470,20 +689,22 @@ $("submit").addEventListener("click", function(){
   if(!validate()) return;
   if(!state.events.length && !confirm("No findings logged. Submit as \"No issues observed.\"?")) return;
   if(counts().Safety && !confirm("This debrief includes a safety issue. It posts to the booking thread and the Linear ticket right away. Submit?")) return;
+  if(state.tracking && !confirm("Submitting stops route tracking for today. Submit?")) return;
+  stopTracking();
   state.pending = buildPayload(); save(); render(); send(false);
 });
 
-var _sending = false, _retryTimer = null;
+var _sending = false;
 function sendMsg(t){ var el = $("sendMsg"); if(el) el.textContent = t; $("submitNote").textContent = t; }
 function send(manual){
   if(_sending || !state.pending) return;
-  if(!DEBRIEF_ENDPOINT){ sendMsg("Not connected to the debrief sheet yet. Your debrief is saved here. Use Copy the debrief text and post it, then tell Ops."); return; }
+  if(!DEBRIEF_ENDPOINT){ sendMsg("Not connected to the debrief sheet yet (config.js is empty). Your debrief is saved here. Use Copy the debrief text and post it, then tell Ops."); return; }
   _sending = true; $("submit").textContent = "Sending..."; sendMsg(manual ? "Sending..." : "");
   fetch(DEBRIEF_ENDPOINT, { method:"POST", body: JSON.stringify(state.pending) })
     .then(function(r){ return r.json(); })
     .then(function(res){
       if(res && res.ok){
-        state.submittedAt = new Date().toISOString(); state.submitInfo = { linear:res.linear, slack:res.slack }; state.pending = null; save(); rememberLast();
+        state.submittedAt = new Date().toISOString(); state.submitInfo = { linear:res.linear, slack:res.slack, route_url:res.route_url || "" }; state.pending = null; save(); rememberLast();
         if(navigator.vibrate) navigator.vibrate([25,60,25]);
         render(); return;
       }
@@ -491,7 +712,7 @@ function send(manual){
       var why = { bad_token:"This page's link does not match this vehicle and date. Ask Ops for a fresh shift link.", link_expired:"This shift link has expired. Ask Ops for a fresh link.",
         missing_outcome:"Say whether the run finished or stopped early.", missing_fields:"Vehicle and operator are required.", bad_date:"The test date is not valid.", bad_id:"Start a new test day and submit again.", bad_request:"The debrief could not be read. Try again." }[res && res.error] || ("The sheet said: " + (res && res.error || "unknown"));
       state.pending = null; save(); render();
-      var box = $("errs"); box.innerHTML = esc(why) + "<br>Your notes are kept."; box.className = "errs show";
+      var box = $("errs"); box.innerHTML = esc(why) + "<br>Your notes and route are kept."; box.className = "errs show";
     })
     .catch(function(){ sendMsg(navigator.onLine ? "Could not reach the sheet. Will retry." : "No signal. Will send when you are back online."); })
     .finally(function(){ _sending = false; $("submit").textContent = "Submit debrief"; });
@@ -499,22 +720,29 @@ function send(manual){
 function retryLoop(){ if(state.pending && !_sending) send(false); }
 window.addEventListener("online", retryLoop);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) retryLoop(); });
-_retryTimer = setInterval(retryLoop, 30000);
+setInterval(retryLoop, 30000);
 
 /* ---------- copy fallback, new day ---------- */
 function plainText(){
+  var st = RouteMap.stats(toPoints());
   var L = ["Test day debrief: " + state.veh + ", " + state.date + (TZ ? " (" + TZ + ")" : ""),
-    "Operator: " + state.op + (state.tre ? ". TRE: " + state.tre : "") + (state.build ? ". Build: " + state.build : ""),
+    "Operator: " + state.op + (state.tre ? ". Test request engineer: " + state.tre : ""),
     "Scope: " + state.scope, "Run: " + (state.outcome || "?") + (state.stopReason ? " (" + state.stopReason + ")" : ""),
-    "Return time: " + state.returnTime + ". Vehicle status: " + state.vehStatus, ""];
+    "Return time: " + state.returnTime + ". Vehicle status: " + state.vehStatus];
+  if(track.length) L.push("Driven: " + st.miles.toFixed(1) + " mi, " + st.engagedMiles.toFixed(1) + " mi with autonomy engaged.");
+  L.push("");
   if(!state.events.length) L.push("No issues observed.");
   CATS.forEach(function(cat){
     var l = sortedEvents().filter(function(e){ return e.cat === cat; }); if(!l.length) return;
     L.push(cat === "Safety" ? "SAFETY ISSUES" : cat === "Blocker" ? "BLOCKERS THAT PREVENTED TESTING" : "NON-BLOCKING OBSERVATIONS");
-    l.forEach(function(e,i){ L.push((i+1) + ". " + e.time + ", " + e.loc + ". " + e.what + (e.intervention ? " Intervention: " + e.intervention + "." : "") + (e.link ? " Link: " + e.link : "")); });
+    l.forEach(function(e,i){
+      var facts = [e.mph != null ? Math.round(e.mph) + " mph" : "", STATE_NAME[e.driveState] || ""].filter(Boolean).join(", ");
+      L.push((i+1) + ". " + (e.sec || e.time) + (e.loc ? ", " + e.loc : "") + (facts ? " (" + facts + ")" : "") + ". " + e.what +
+        (e.intervention ? " Intervention: " + e.intervention + "." : "") + (e.link ? " Link: " + e.link : "") + (e.lat != null ? " Map: " + mapLink(e.lat, e.lng) : ""));
+    });
     L.push("");
   });
-  L.push("Notified: " + (state.notified || "nobody recorded"), "Review before next run: " + (state.review || "nothing recorded"), "Unresolved for next operator: " + (state.unresolved || "nothing"));
+  L.push("Review before next run: " + (state.review || "nothing recorded"), "Unresolved for next operator: " + (state.unresolved || "nothing"));
   return L.join("\n");
 }
 $("copyBtn").addEventListener("click", function(){
@@ -524,13 +752,14 @@ $("copyBtn").addEventListener("click", function(){
 });
 $("newBtn").addEventListener("click", function(){
   if(state.pending){ alert("This debrief has not been sent yet. Send it first so nothing is lost."); return; }
-  if(!state.submittedAt && !confirm("Clear everything on this page and start over? The debrief has not been submitted.")) return;
-  rememberLast(); stopDictation(); state = blank(); save(); render();
+  if(!state.submittedAt && !confirm("Clear everything on this page, including today's route, and start over? The debrief has not been submitted.")) return;
+  rememberLast(); stopDictation(); resetDay(); save(); render();
 });
 
 window.addEventListener("load", function(){ $("ver").textContent = "Test Debrief v" + APP_VERSION; });
 if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js"); }catch(e){} }
 render();
+if(state.tracking && !locked()) startTracking();   // resume after a reload or app switch
 if(state.pending) send(false);
 </script>
 </body>

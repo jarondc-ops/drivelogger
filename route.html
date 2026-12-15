@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e14">
+<title>Test Route</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{ --bg:#0a0e14; --panel:#141a24; --line:#243040; --ink:#eef3fb; --muted:#8a99ad; --tag:#1f2a3a; --tag-on:#2f66ff; }
+  *{box-sizing:border-box;}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;}
+  .wrap{display:grid; grid-template-columns:minmax(280px,360px) 1fr; height:100%;}
+  aside{padding:16px; overflow:auto; border-right:1px solid var(--line);}
+  #map{height:100%; background:#0f141c;}
+  h1{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px;}
+  .title{font-size:20px; font-weight:800; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:12px;}
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px;}
+  .stat b{display:block; font-size:18px;} .stat span{font-size:11px; color:var(--muted);}
+  .seg{display:flex; gap:6px; margin:0 0 8px;}
+  .seg button{flex:1; min-height:38px; border-radius:10px; border:1px solid var(--line); background:var(--tag); color:var(--ink); font-size:13px;}
+  .seg button.on{background:var(--tag-on); border-color:var(--tag-on); font-weight:700;}
+  .legend{font-size:12px; color:var(--muted); margin-bottom:12px;}
+  .ev{background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line); border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:13px; line-height:1.4; cursor:pointer;}
+  .ev .h{font-weight:700;}
+  .msg{padding:24px; color:var(--muted);}
+  .leaflet-popup-content{color:#111; font-size:13px;}
+  @media (max-width:760px){ .wrap{grid-template-columns:1fr; grid-template-rows:auto 60vh;} aside{border-right:none; border-bottom:1px solid var(--line);} #map{order:-1;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside id="side"><h1>Test route</h1><div class="msg" id="msg">Loading...</div></aside>
+  <div id="map"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script src="routemap.js"></script>
+<script>
+"use strict";
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function secOfDay(s){ var m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(s||"")); return m ? (+m[1])*3600 + (+m[2])*60 + (+(m[3]||0)) : 0; }
+var q = {}; location.search.replace(/^\?/,"").split("&").forEach(function(kv){ var i = kv.indexOf("="); if(i > 0) q[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1)); });
+var side = document.getElementById("side"), msg = document.getElementById("msg");
+var data = null, mode = "state";
+
+function show(){
+  var pts = data.points.map(function(p){ return { t:secOfDay(p[0]), label:p[0], lat:+p[1], lng:+p[2], mph:p[3] == null || p[3] === "" ? null : +p[3], state:RouteMap.stateCode(p[4]), acc:p[5] == null || p[5] === "" ? null : +p[5] }; });
+  // a route that runs past midnight keeps counting up
+  for(var i=1;i<pts.length;i++) while(pts[i].t < pts[i-1].t - 43200) pts[i].t += 86400;
+  var evs = data.events.map(function(e){ return { time:e.time, lat:e.lat, lng:e.lng, mph:e.mph === "" ? null : e.mph, state:e.state, category:e.category, what:e.what, location:e.location }; });
+  var st = RouteMap.stats(pts);
+  var miles = data.miles !== "" && data.miles != null ? data.miles : st.miles.toFixed(1);
+  var eng = data.engaged_miles !== "" && data.engaged_miles != null ? data.engaged_miles : st.engagedMiles.toFixed(1);
+  var top = data.top_mph !== "" && data.top_mph != null ? data.top_mph : Math.round(st.top);
+  side.innerHTML = '<h1>Test route</h1><div class="title">' + esc(data.vehicle) + '</div>' +
+    '<div class="sub">' + esc(data.date) + ' · ' + esc(data.operator) + (data.scope ? ' · ' + esc(data.scope) : '') + (data.outcome ? ' · ' + esc(data.outcome) : '') + '</div>' +
+    '<div class="stats"><div class="stat"><b>' + esc(miles) + '</b><span>miles driven</span></div><div class="stat"><b>' + esc(eng) + '</b><span>miles engaged</span></div><div class="stat"><b>' + esc(top) + '</b><span>top mph</span></div></div>' +
+    '<div class="seg" id="mode"><button data-v="state"' + (mode === "state" ? ' class="on"' : '') + '>Color by drive state</button><button data-v="speed"' + (mode === "speed" ? ' class="on"' : '') + '>Color by speed</button></div>' +
+    '<div class="legend">' + RouteMap.legend(mode) + '</div>' +
+    (evs.length ? evs.map(function(e, i){
+      return '<div class="ev" data-i="' + i + '" style="border-left-color:' + (RouteMap.CAT_COLOR[e.category] || "#243040") + '"><div class="h">' + esc(e.time) + ' · ' + esc(e.category) +
+        (e.mph != null ? ' · ' + Math.round(e.mph) + ' mph' : '') + (e.state ? ' · ' + esc(e.state) : '') + '</div>' + (e.location ? esc(e.location) + '<br>' : '') + esc(e.what) + '</div>';
+    }).join("") : '<div class="sub">No events marked. No issues observed.</div>') +
+    (pts.length ? '' : '<div class="sub">No GPS route was recorded for this debrief.</div>');
+  var h = RouteMap.draw(document.getElementById("map"), pts, evs, { mode:mode });
+  document.getElementById("mode").addEventListener("click", function(ev){ var b = ev.target.closest("button"); if(b){ mode = b.getAttribute("data-v"); show(); } });
+  Array.prototype.forEach.call(side.querySelectorAll(".ev"), function(el){
+    el.addEventListener("click", function(){ var e = evs[+el.getAttribute("data-i")]; if(e && e._marker){ h.map.setView(e._marker.getLatLng(), 18); e._marker.openPopup(); } });
+  });
+}
+
+var ep = (window.DEBRIEF_ENDPOINT || "").trim();
+if(!q.id || !q.k) msg.textContent = "This link is missing its debrief ID. Open the Route map link from the Debriefs tab or the Slack reply.";
+else if(!ep) msg.textContent = "config.js has no web app URL, so the route can't be loaded.";
+else fetch(ep + "?route=" + encodeURIComponent(q.id) + "&k=" + encodeURIComponent(q.k))
+  .then(function(r){ return r.json(); })
+  .then(function(d){
+    if(!d || !d.ok){ msg.textContent = d && d.error === "not_found" ? "No route found for this link. Check the link, or ask Ops." : "The route could not be loaded. Try again."; return; }
+    data = d; document.title = "Route · " + d.vehicle + " · " + d.date; show();
+  })
+  .catch(function(){ msg.textContent = "Could not reach the debrief sheet. Check your connection and reload."; });
+</script>
+</body>
+</html>
