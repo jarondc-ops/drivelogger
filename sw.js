@@ -1,6 +1,6 @@
 /* Test Debrief service worker. Network-first so an online launch always gets the latest build;
    falls back to the last cached copy offline. POSTs (the debrief submit) are never intercepted. */
-var CACHE = "debrief-cache-v2";
+var CACHE = "debrief-cache-v4";
 self.addEventListener("install", function(e){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){ e.waitUntil(self.clients.claim()); });
 self.addEventListener("fetch", function(e){

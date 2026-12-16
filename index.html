@@ -126,13 +126,19 @@
 
 <h2>Today</h2>
 <div class="grid2">
-  <div><label class="f" for="veh">Vehicle</label><input type="text" id="veh" placeholder="KB04-3953" autocomplete="off"></div>
+  <div><label class="f" for="veh">Vehicle</label><input type="text" id="veh" list="vehList" placeholder="Arcee or Kia 1443" autocomplete="off"><datalist id="vehList"></datalist><div class="small" id="vehHint" style="margin-top:4px"></div></div>
   <div><label class="f" for="op">Operator</label><input type="text" id="op" placeholder="Your name" autocomplete="off"></div>
   <div><label class="f" for="date">Test date</label><input type="date" id="date"></div>
   <div><label class="f" for="tre">Test request engineer</label><input type="text" id="tre" placeholder="Engineer on shift" autocomplete="off"></div>
 </div>
 <div class="small" id="tzline" style="margin-bottom:6px"></div>
 <div class="small" id="linkline"></div>
+<div id="codeWrap" class="field" style="display:none"><label class="f" for="tcode">Team code (from Ops, asked once per phone)</label><input type="text" id="tcode" autocomplete="off" autocapitalize="characters" placeholder="Team code"></div>
+<details class="more" id="linksBox"><summary>Optional: booking thread and Linear ticket</summary>
+  <div class="field"><label class="f" for="thr">Booking thread link</label><input type="text" id="thr" autocomplete="off" placeholder="Slack: Copy link on the booking message"></div>
+  <div class="field"><label class="f" for="tkt">Linear test request</label><input type="text" id="tkt" autocomplete="off" placeholder="TAV-25"></div>
+  <div class="small">Add these to reply in the booking thread and comment on the test request. Every debrief shows on the SF test debrief page either way.</div>
+</details>
 
 <h2>During the drive</h2>
 <div class="track">
@@ -200,7 +206,7 @@
 <script src="routemap.js"></script>
 <script>
 "use strict";
-var APP_VERSION = 20261215;   // bump this AND version.json when you upload a new build
+var APP_VERSION = 20261217;   // bump this AND version.json when you upload a new build
 // The web app URL lives in config.js so new builds never overwrite it.
 var DEBRIEF_ENDPOINT = (window.DEBRIEF_ENDPOINT || "").trim();
 
@@ -217,7 +223,7 @@ var DEBRIEF_ENDPOINT = (window.DEBRIEF_ENDPOINT || "").trim();
   }catch(e){}
 })();
 
-var KEY = "atoms.debrief.v1", LAST_KEY = "atoms.debrief.last.v1", TRACK_KEY = "atoms.debrief.track.v1";
+var CODE_KEY = "atoms.debrief.teamcode.v1", KEY = "atoms.debrief.v1", LAST_KEY = "atoms.debrief.last.v1", TRACK_KEY = "atoms.debrief.track.v1", VEH_KEY = "atoms.debrief.vehicles.v1";
 var STORE_OK = (function(){ try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }catch(e){ return false; } })();
 var TZ = (function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){ return ""; } })();
 var CATS = ["Safety","Blocker","Observation"];
@@ -259,6 +265,42 @@ function saveTrack(force){
 }
 if(!STORE_OK) banner("On-device saving is off. Open the app from your home-screen icon so your notes and route are kept.");
 
+var TEAM_CODE = (function(){ try{ return localStorage.getItem("atoms.debrief.teamcode.v1") || ""; }catch(e){ return ""; } })();
+/* ---------- vehicles: wacky name <-> Kia #### ---------- */
+var VEHICLES = (function(){ if(STORE_OK){ try{ var v = JSON.parse(localStorage.getItem(VEH_KEY)); if(Array.isArray(v)) return v; }catch(e){} } return []; })();
+function vnorm(v){ return String(v||"").toLowerCase().replace(/[^a-z0-9]/g,""); }
+function resolveVehicle(input){
+  var s = String(input||"").trim(); if(!s || !VEHICLES.length) return null;
+  var list = VEHICLES.map(function(v){ var k = String(v[1]).replace(/\D/g,"").slice(-4); return { name:v[0], key:k, label:"Kia " + k, display:"Kia " + k + " (" + v[0] + ")" }; });
+  var n = vnorm(s), i;
+  for(i=0;i<list.length;i++) if(vnorm(list[i].name) === n) return list[i];
+  var nums = s.match(/(\d{4})(?!\d)/g) || [];
+  for(var j=nums.length-1;j>=0;j--) for(i=0;i<list.length;i++) if(list[i].key === nums[j]) return list[i];
+  var text = " " + s.toLowerCase().replace(/[^a-z0-9]+/g," ") + " ";
+  list.sort(function(a,b){ return b.name.length - a.name.length; });
+  for(i=0;i<list.length;i++) if(text.indexOf(" " + list[i].name.toLowerCase().replace(/[^a-z0-9]+/g," ").trim() + " ") > -1) return list[i];
+  return null;
+}
+function applyVehicleName(){
+  var r = resolveVehicle(state.veh);
+  if(r && state.veh !== r.display && !locked()){ state.veh = r.display; save(); }
+  var el = $("veh"); if(el && document.activeElement !== el) el.value = state.veh;
+  var h = $("vehHint");
+  if(h) h.textContent = r ? (r.label + " \u00b7 " + r.name) : (state.veh && VEHICLES.length ? "Not on the vehicle list. Check the name or Kia number." : "");
+}
+function fillVehicleList(){
+  $("vehList").innerHTML = VEHICLES.map(function(v){ return '<option value="' + esc(v[1] + " (" + v[0] + ")") + '"></option>'; }).join("");
+}
+function loadVehicles(){
+  fillVehicleList();
+  if(!DEBRIEF_ENDPOINT) return;
+  fetch(DEBRIEF_ENDPOINT + "?vehicles=1").then(function(r){ return r.json(); }).then(function(d){
+    if(!d || !d.ok || !Array.isArray(d.vehicles) || !d.vehicles.length) return;
+    VEHICLES = d.vehicles; if(STORE_OK){ try{ localStorage.setItem(VEH_KEY, JSON.stringify(VEHICLES)); }catch(e){} }
+    fillVehicleList(); applyVehicleName();
+  }).catch(function(){});
+}
+
 function locked(){ return !!(state.submittedAt || state.pending); }
 function entryById(id){ for(var i=0;i<state.events.length;i++) if(state.events[i].id===id) return state.events[i]; return null; }
 
@@ -273,7 +315,8 @@ function resetDay(){ stopTracking(); state = blank(); track = []; saveTrack(true
     try{ p[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1).replace(/\+/g," ")); }catch(e){}
   });
   if(!(p.veh || p.tok)) { stripQuery(); return; }
-  var diff = (p.veh && state.veh && p.veh !== state.veh) || (p.date && state.date && p.date !== state.date);
+  var linkVeh = state.vehLink || state.veh;
+  var diff = (p.veh && linkVeh && p.veh !== linkVeh) || (p.date && state.date && p.date !== state.date);
   if(diff){
     var hasWork = (state.events.length || track.length) && !state.submittedAt && !state.pending;
     if(hasWork && !confirm("Start a new test day for " + (p.veh || state.veh) + "? The unsent notes and route for " + state.veh + " on " + state.date + " will be cleared.")){ stripQuery(); return; }
@@ -285,6 +328,7 @@ function resetDay(){ stopTracking(); state = blank(); track = []; saveTrack(true
   if(p.thread) state.thread = p.thread;
   if(p.ticket) state.ticket = p.ticket;
   if(p.tok) state.tok = p.tok;
+  if(p.veh) state.vehLink = p.veh;   // the shift link signs this exact text
   save(); stripQuery();
 })();
 
@@ -538,14 +582,11 @@ function render(){
   $("mark").disabled = dis; $("addBtn").disabled = dis; $("nowBtn").disabled = dis;
   $("voiceRow").style.display = SR_OK ? "flex" : "none"; $("voiceToggle").checked = state.voice !== false; $("voiceToggle").disabled = dis;
   $("tzline").textContent = TZ ? ("Time zone: " + TZ) : "";
-  var ll = [];
-  if(!state.tok) ll.push("No shift link. Open the link from your calendar event or the Slack post so this page is tied to your vehicle.");
-  else {
-    if(!state.thread) ll.push("No booking thread linked, so there will be no Slack reply.");
-    if(!state.ticket) ll.push("No Linear ticket linked, so there will be no Linear comment.");
-  }
-  $("linkline").textContent = ll.join(" ");
-  renderDone(); renderLast(); renderTrack();
+  $("linkline").textContent = state.tok ? "Opened from a shift link." : "";
+  $("codeWrap").style.display = (!state.tok && !TEAM_CODE) ? "block" : "none";
+  $("thr").value = state.thread || ""; $("tkt").value = state.ticket || "";
+  $("thr").disabled = $("tkt").disabled = dis;
+  renderDone(); renderLast(); renderTrack(); applyVehicleName();
   $("submit").style.display = state.submittedAt ? "none" : "block";
   $("submit").disabled = !!state.pending;
   $("newBtn").style.display = (state.submittedAt || state.events.length || state.outcome || track.length) ? "block" : "none";
@@ -630,6 +671,10 @@ var FIELD_MAP = { veh:"veh", op:"op", date:"date", tre:"tre", scope:"scope", ret
 Object.keys(FIELD_MAP).forEach(function(id){
   $(id).addEventListener("input", function(){ if(locked()) return; state[FIELD_MAP[id]] = $(id).value; save(); });
 });
+$("tcode").addEventListener("change", function(){ TEAM_CODE = $("tcode").value.trim(); try{ localStorage.setItem(CODE_KEY, TEAM_CODE); }catch(e){} render(); });
+$("thr").addEventListener("input", function(){ if(locked()) return; state.thread = $("thr").value.trim(); save(); });
+$("tkt").addEventListener("input", function(){ if(locked()) return; state.ticket = $("tkt").value.trim().toUpperCase(); save(); });
+$("veh").addEventListener("change", function(){ if(locked()) return; state.veh = $("veh").value; applyVehicleName(); save(); });
 $("outcomeSeg").addEventListener("click", function(ev){
   var b = ev.target.closest ? ev.target.closest("button") : null; if(!b || locked()) return;
   state.outcome = b.getAttribute("data-v"); save(); render();
@@ -646,7 +691,8 @@ function validate(){
   var errs = [];
   if(!state.veh.trim()) errs.push("Add the vehicle.");
   if(!state.op.trim()) errs.push("Add your name.");
-  if(!state.tok) errs.push("This page was not opened from a shift link. Open the link from your calendar event or the Slack post.");
+  if(!state.tok && !TEAM_CODE) errs.push("Enter the team code from Ops.");
+  if(!state.tok && VEHICLES.length && !resolveVehicle(state.veh)) errs.push("Pick a vehicle from the list (wacky name or Kia number).");
   if(!state.outcome) errs.push("Say whether the run finished or stopped early.");
   if(state.outcome === "Stopped early" && !state.stopReason.trim()) errs.push("Add why the run stopped early.");
   if(!state.scope.trim()) errs.push("Add the route or test scope.");
@@ -674,8 +720,8 @@ function thinTrack(t){
 }
 function buildPayload(){
   return {
-    v:2, id:state.id, token:state.tok, tz:TZ, submitted_at:new Date().toISOString(), test_date:state.date, operator:state.op.trim(), tre:state.tre.trim(),
-    vehicle:state.veh.trim(), scope:state.scope.trim(), outcome:state.outcome, stopped_reason:state.stopReason.trim(),
+    v:2, id:state.id, token:state.tok, team_code: state.tok ? "" : TEAM_CODE, tz:TZ, submitted_at:new Date().toISOString(), test_date:state.date, operator:state.op.trim(), tre:state.tre.trim(),
+    vehicle:state.veh.trim(), vehicle_link:(state.vehLink || "").trim(), scope:state.scope.trim(), outcome:state.outcome, stopped_reason:state.stopReason.trim(),
     return_time:state.returnTime, vehicle_status:state.vehStatus.trim(), review:state.review.trim(), unresolved:state.unresolved.trim(),
     booking_thread_url:state.thread, linear_ticket:state.ticket,
     events: state.events.map(function(e){ return { category:e.cat, time:e.ts, time_local:e.sec || e.time, location:e.loc.trim(), what:e.what.trim(), intervention:e.intervention.trim(),
@@ -709,8 +755,9 @@ function send(manual){
         render(); return;
       }
       if(res && res.retry){ sendMsg("The sheet is busy. Retrying on its own."); return; }
-      var why = { bad_token:"This page's link does not match this vehicle and date. Ask Ops for a fresh shift link.", link_expired:"This shift link has expired. Ask Ops for a fresh link.",
+      var why = { bad_token:"This page's link does not match this vehicle and date. Ask Ops for a fresh shift link.", bad_code:"The team code is wrong or has changed. Ask Ops for the current code.", unknown_vehicle:"That vehicle is not on the vehicle list. Pick it from the list.", link_expired:"This shift link has expired. Ask Ops for a fresh link.",
         missing_outcome:"Say whether the run finished or stopped early.", missing_fields:"Vehicle and operator are required.", bad_date:"The test date is not valid.", bad_id:"Start a new test day and submit again.", bad_request:"The debrief could not be read. Try again." }[res && res.error] || ("The sheet said: " + (res && res.error || "unknown"));
+      if(res && res.error === "bad_code"){ TEAM_CODE = ""; try{ localStorage.removeItem(CODE_KEY); }catch(e){} }
       state.pending = null; save(); render();
       var box = $("errs"); box.innerHTML = esc(why) + "<br>Your notes and route are kept."; box.className = "errs show";
     })
@@ -758,6 +805,7 @@ $("newBtn").addEventListener("click", function(){
 
 window.addEventListener("load", function(){ $("ver").textContent = "Test Debrief v" + APP_VERSION; });
 if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js"); }catch(e){} }
+loadVehicles();
 render();
 if(state.tracking && !locked()) startTracking();   // resume after a reload or app switch
 if(state.pending) send(false);
