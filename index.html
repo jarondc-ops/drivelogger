@@ -100,7 +100,11 @@
   .btn:disabled{opacity:.5;}
   .btn.ghost{background:transparent; color:var(--muted);}
   .errs{display:none; background:#2a1214; border:1px solid #6b2226; color:#ffb4b6; border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.5; margin:10px 0;}
-  .errs.show{display:block;} .errs ul{margin:6px 0 0; padding-left:18px;}
+  .errs.show{display:block;} .errs ul{margin:6px 0 0; padding-left:18px;} .errs li{cursor:pointer; text-decoration:underline;}
+  .need{outline:3px solid #ff4d4f !important; outline-offset:2px; border-radius:10px; animation:needpulse 1s ease-in-out 2;}
+  @keyframes needpulse{50%{outline-color:#ffb020}}
+  .needmsg{color:#ffb4b6; font-size:13px; font-weight:700; margin:4px 0 6px;}
+  @media (prefers-reduced-motion:reduce){.need{animation:none}}
   .done{background:#0f2418; border:1px solid #1e5a37; color:#c9f5da; border-radius:12px; padding:14px; margin:8px 0 12px; line-height:1.5;}
   .done .big{font-size:20px; font-weight:800; color:var(--ok);}
   .done.wait{background:#241a05; border-color:#4a3a10; color:#ffe2a8;} .done.wait .big{color:var(--warn);}
@@ -189,7 +193,7 @@
 <div class="field">
   <label class="f" for="vstat">Vehicle status now</label>
   <div class="chips" id="vstatChips"></div>
-  <input type="text" id="vstat" placeholder="Parked and plugged in, needs charge, needs repair..." autocomplete="off">
+  <input type="text" id="vstat" placeholder="Parked, or what needs fixing" autocomplete="off">
 </div>
 <div class="field"><label class="f" for="review">What needs review before the next run</label><textarea id="review" placeholder="Logs to check, fixes to confirm"></textarea></div>
 <div class="field"><label class="f" for="unres">Unresolved for the next operator</label><textarea id="unres" placeholder="Anything still open. Leave blank if nothing."></textarea></div>
@@ -206,7 +210,7 @@
 <script src="routemap.js"></script>
 <script>
 "use strict";
-var APP_VERSION = 20261217;   // bump this AND version.json when you upload a new build
+var APP_VERSION = 20261218;   // bump this AND version.json when you upload a new build
 // The web app URL lives in config.js so new builds never overwrite it.
 var DEBRIEF_ENDPOINT = (window.DEBRIEF_ENDPOINT || "").trim();
 
@@ -229,7 +233,7 @@ var TZ = (function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZo
 var CATS = ["Safety","Blocker","Observation"];
 var STATE_NAME = { E:"Autonomy engaged", M:"Manual", P:"Paused" };
 var INTERVENTIONS = ["None","Steering wheel torque","Pause","SVD","Brake","Other"];
-var VSTATUS = ["Parked and plugged in","Parked, needs charge","Needs maintenance","Out of service"];
+var VSTATUS = ["Parked","Needs maintenance","Out of service"];
 var M_TO_FT = 3.28084, MPS_TO_MPH = 2.23694, MAX_POINTS = 8000;
 
 function pad(n){ return (n<10?"0":"")+n; }
@@ -682,33 +686,62 @@ $("outcomeSeg").addEventListener("click", function(ev){
 $("vstatChips").addEventListener("click", function(ev){
   var b = ev.target.closest ? ev.target.closest("button") : null; if(!b || locked()) return;
   state.vehStatus = b.getAttribute("data-v"); $("vstat").value = state.vehStatus; save();
+  $("vstat").dispatchEvent(new Event("input", { bubbles:true }));
 });
 $("nowBtn").addEventListener("click", function(){ if(locked()) return; state.returnTime = hhmm(); $("ret").value = state.returnTime; save(); });
 $("voiceToggle").addEventListener("change", function(){ state.voice = $("voiceToggle").checked; save(); });
 
 /* ---------- validate, build, send ---------- */
-function validate(){
-  var errs = [];
-  if(!state.veh.trim()) errs.push("Add the vehicle.");
-  if(!state.op.trim()) errs.push("Add your name.");
-  if(!state.tok && !TEAM_CODE) errs.push("Enter the team code from Ops.");
-  if(!state.tok && VEHICLES.length && !resolveVehicle(state.veh)) errs.push("Pick a vehicle from the list (wacky name or Kia number).");
-  if(!state.outcome) errs.push("Say whether the run finished or stopped early.");
-  if(state.outcome === "Stopped early" && !state.stopReason.trim()) errs.push("Add why the run stopped early.");
-  if(!state.scope.trim()) errs.push("Add the route or test scope.");
-  if(!state.returnTime) errs.push("Add the vehicle return time.");
-  if(!state.vehStatus.trim()) errs.push("Add the vehicle status now.");
-  state.events.forEach(function(e){
-    var n = "Finding at " + (e.time || "?");
-    if(!e.cat) errs.push(n + ": pick safety, blocker or observation.");
-    if(!e.what.trim()) errs.push(n + ": add what happened.");
-    if(e.lat == null && !e.loc.trim()) errs.push(n + ": no GPS fix, so add the location.");
-    if(!e.driveState) errs.push(n + ": pick the drive state at the time.");
-  });
-  var box = $("errs");
-  if(errs.length){ box.innerHTML = "Before you submit:<ul>" + errs.map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("") + "</ul>"; box.className = "errs show"; if(box.scrollIntoView) box.scrollIntoView({behavior:"smooth", block:"center"}); return false; }
-  box.className = "errs"; return true;
+function clearNeeds(){
+  Array.prototype.forEach.call(document.querySelectorAll(".need"), function(x){ x.classList.remove("need"); });
+  Array.prototype.forEach.call(document.querySelectorAll(".needmsg"), function(x){ x.remove(); });
 }
+function validate(){
+  // Each problem points at the box to fix, so the page can jump there and light it up.
+  var errs = [];
+  function need(msg, el){ errs.push({ msg: msg, el: el }); }
+  function q(sel){ return document.querySelector(sel); }
+  if(!state.tok && !TEAM_CODE) need("Enter the team code from Ops.", $("tcode"));
+  if(!state.veh.trim()) need("Add the vehicle.", $("veh"));
+  else if(!state.tok && VEHICLES.length && !resolveVehicle(state.veh)) need("Pick a vehicle from the list (wacky name or Kia number).", $("veh"));
+  if(!state.op.trim()) need("Add your name.", $("op"));
+  state.events.forEach(function(e){
+    var n = "Finding at " + (e.time || "?"), card = q('.ev[data-eid="'+e.id+'"]');
+    if(!e.cat) need(n + ": pick safety, blocker or observation.", card && card.querySelector('[data-seg="cat"]'));
+    if(!e.what.trim()) need(n + ": add what happened.", card && card.querySelector('[data-f="what"]'));
+    if(e.lat == null && !e.loc.trim()) need(n + ": no GPS fix, so add the location.", card && card.querySelector('[data-f="loc"]'));
+    if(!e.driveState) need(n + ": pick the drive state at the time.", card && card.querySelector('[data-seg="driveState"]'));
+  });
+  if(!state.outcome) need("Say whether the run finished or stopped early.", $("outcomeSeg"));
+  if(state.outcome === "Stopped early" && !state.stopReason.trim()) need("Add why the run stopped early.", $("stopReason"));
+  if(!state.scope.trim()) need("Add the route or test scope.", $("scope"));
+  if(!state.returnTime) need("Add the vehicle return time.", $("ret"));
+  if(!state.vehStatus.trim()) need("Add the vehicle status now.", $("vstat"));
+  var box = $("errs");
+  clearNeeds();
+  if(!errs.length){ box.className = "errs"; return true; }
+  box.innerHTML = "Fix " + (errs.length === 1 ? "this" : "these " + errs.length) + " before you submit. Tap one to jump to it.<ul>" + errs.map(function(x, i){ return '<li data-i="'+i+'">'+esc(x.msg)+'</li>'; }).join("") + "</ul>";
+  box.className = "errs show";
+  errs.forEach(function(x){
+    if(!x.el) return;
+    x.el.classList.add("need");
+    var m = document.createElement("div"); m.className = "needmsg"; m.textContent = x.msg.replace(/^Finding at [^:]+: /, "");
+    x.el.parentNode.insertBefore(m, x.el);
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("li"), function(li){ li.addEventListener("click", function(){ jumpTo(errs[+li.getAttribute("data-i")]); }); });
+  jumpTo(errs[0]);
+  return false;
+}
+function jumpTo(x){
+  if(!x || !x.el) return;
+  var d = x.el.closest && x.el.closest("details"); if(d) d.open = true;
+  if(x.el.scrollIntoView) x.el.scrollIntoView({ behavior:"smooth", block:"center" });
+  var f = /^(INPUT|TEXTAREA)$/.test(x.el.tagName) ? x.el : null;
+  if(f) setTimeout(function(){ try{ f.focus({ preventScroll:true }); }catch(e){ f.focus(); } }, 350);
+}
+// a box stops glowing once it is filled in
+document.addEventListener("input", function(ev){ var t = ev.target; if(t.classList && t.classList.contains("need") && t.value.trim()){ t.classList.remove("need"); var m = t.previousElementSibling; if(m && m.className === "needmsg") m.remove(); } });
+document.addEventListener("click", function(ev){ var sg = ev.target.closest && ev.target.closest(".seg.need, .chips"); if(sg && sg.classList.contains("need")){ sg.classList.remove("need"); var m = sg.previousElementSibling; if(m && m.className === "needmsg") m.remove(); } });
 function thinTrack(t){
   if(t.length <= MAX_POINTS) return t.slice();
   var step = t.length / MAX_POINTS, out = [], next = 0;

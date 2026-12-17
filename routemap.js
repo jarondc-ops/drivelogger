@@ -33,6 +33,7 @@
       var a = points[i-1], b = points[i];
       if((a.acc != null && a.acc > 160) || (b.acc != null && b.acc > 160)) continue;
       var d = metersBetween(a, b), dt = b.t - a.t;
+      if(dt > 60) continue;   // a gap (app closed or screen locked): no straight-line miles across it
       if(dt > 0 && (d/1609.344)/(dt/3600) > 120) continue;
       m += d; if(a.state === "E" && b.state === "E") eng += d;
     }
